@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon vélo est-il prêt ? — VR</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#e6ecec;color:#13242b;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#enter{pointer-events:auto;font:600 20px system-ui,sans-serif;padding:14px 28px;border-radius:999px;border:0;background:#1d6a86;color:#fff;cursor:pointer}
+#enter[disabled]{background:#8a9aa0;cursor:default}
+#msg{font-size:14px;line-height:1.4;background:rgba(255,255,255,.9);padding:6px 12px;border-radius:8px;max-width:640px;text-align:center}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<div id="ui"><button id="enter" disabled>Chargement…</button><div id="msg"></div></div>
+<script>
+// Si le module 3D ne se charge pas, on le dit au lieu de rester bloqué.
+setTimeout(function(){if(!window.__veloOK){document.getElementById('enter').textContent='Échec du chargement';document.getElementById('msg').textContent='La bibliothèque 3D ne s’est pas chargée. Rechargez la page.';}},8000);
+</script>
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+window.__veloOK = true;
+
+/* ================= Réglages ================= */
+const BIKE_DIST = 1.2;        // distance du vélo (m)
+const EYE_FALLBACK = 1.25;    // hauteur des yeux si le casque ne donne pas le sol (personne assise)
+const LEVER_TRAVEL = 0.62;    // course max du levier (rad) : touche la poignée
+const LEVER_STOP_OK = 0.30;   // frein réglé : s'arrête à mi-course
+const DENT_OK = 0.006, DENT_KO = 0.028; // enfoncement du pneu (m)
+const ROT_STEP = Math.PI / 4; // un appui sur un bouton « Tourner »
+
+/* ================= Textes ================= */
+// Typographie française : espace fine insécable devant ; ! ? et insécable devant :
+const fr = s => s.replace(/'/g, '’').replace(/ ([;!?])/g, ' $1').replace(/ :/g, ' :');
+
+const PARTS = {
+  'frein-av': {nom: 'Frein avant', geste: 'frein', aide: 'Gâchette : serrer le levier',
+    ok: 'Le levier s\'arrête à mi-course. Le frein serre.', ko: 'Le levier touche la poignée. Le frein est à régler.', defaut: 'frein avant desserré'},
+  'frein-ar': {nom: 'Frein arrière', geste: 'frein', aide: 'Gâchette : serrer le levier',
+    ok: 'Le levier s\'arrête à mi-course. Le frein serre.', ko: 'Le levier touche la poignée. Le frein est à régler.', defaut: 'frein arrière desserré'},
+  'pneu-av': {nom: 'Pneu avant', geste: 'pneu', aide: 'Gâchette : presser le pneu',
+    ok: 'Le pneu reste ferme sous le pouce.', ko: 'Le pneu s\'écrase sous le pouce : il manque de l\'air.', defaut: 'pneu avant sous-gonflé'},
+  'pneu-ar': {nom: 'Pneu arrière', geste: 'pneu', aide: 'Gâchette : presser le pneu',
+    ok: 'Le pneu reste ferme sous le pouce.', ko: 'Le pneu s\'écrase sous le pouce : il manque de l\'air.', defaut: 'pneu arrière sous-gonflé'},
+  'feu-av': {nom: 'Feu avant', geste: 'feu', aide: 'Gâchette : allumer',
+    ok: 'Le feu avant s\'allume.', ko: 'Le feu reste éteint. Pile ou ampoule à changer.', defaut: 'feu avant en panne'},
+};
+const GESTES = {frein: ['frein-av', 'frein-ar'], pneu: ['pneu-av', 'pneu-ar'], feu: ['feu-av']};
+const INSTRUCTIONS = [
+  'Pointez une pièce avec la télécommande, puis appuyez sur la gâchette.',
+  'Testez les freins, les pneus et le feu avant. Dites à voix haute ce qui ne va pas.'
+];
+
+/* ================= Rendu, scène ================= */
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.xr.enabled = true;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const SKY = 0xe6ecec;
+scene.background = new THREE.Color(SKY);
+scene.fog = new THREE.Fog(SKY, 5, 13);
+
+const rig = new THREE.Group(); scene.add(rig);   // porte la caméra et les manettes
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 40);
+rig.add(camera);
+function desktopCamera() { camera.position.set(0, EYE_FALLBACK, 0); camera.lookAt(0.05, 0.5, -BIKE_DIST); }
+desktopCamera();
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a989e, 2.4));
+const d1 = new THREE.DirectionalLight(0xffffff, 2.2); d1.position.set(2, 4, 3); scene.add(d1);
+const d2 = new THREE.DirectionalLight(0xffffff, 0.9); d2.position.set(-3, 2, -2.5); scene.add(d2);
+
+// Sol neutre, qui se fond dans l'horizon
+(function () {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(256, 256, 0, 256, 256, 256);
+  gr.addColorStop(0, '#c9d2d3'); gr.addColorStop(.55, '#d3dbdb'); gr.addColorStop(1, '#e6ecec');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), new THREE.MeshBasicMaterial({map: t}));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+})();
+
+/* ================= Vélo (géométrie du prototype tablette) ================= */
+const V = (x, y, z) => new THREE.Vector3(x, y, z || 0);
+const UP = new THREE.Vector3(0, 1, 0);
+function tube(a, b, r, mat, seg) {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), seg || 12), mat);
+  m.position.copy(a).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(UP, d.clone().normalize()); return m;
+}
+const std = (c, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: .5}, o || {}));
+const M = {
+  frame: std(0x1d6a86, {roughness: .42, metalness: .3}), dark: std(0x23282c, {roughness: .8}), tire: std(0x2b2b2b, {roughness: .95}),
+  rim: std(0xbac3c8, {roughness: .3, metalness: .8}), metal: std(0x9aa3a8, {roughness: .35, metalness: .7}), chain: std(0x6d7479, {roughness: .45, metalness: .6}),
+  saddle: std(0x3b2f2a, {roughness: .7}), orange: std(0xff8a1a, {roughness: .3, emissive: 0x552200}), red: std(0xd62424, {roughness: .3, emissive: 0x3a0000}),
+  white: std(0xf4f4f4, {roughness: .3, emissive: 0x262626}), lensF: std(0xd9d9d0, {roughness: .15}), lensR: std(0x7a1a1a, {roughness: .15}),
+  mud: std(0x2d363a, {roughness: .6})
+};
+
+const bike = new THREE.Group(); bike.position.set(0, 0, -BIKE_DIST); scene.add(bike);
+const targets = [];   // zones visées par le laser
+const HL = {};        // matériaux à surligner par pièce
+function target(mesh, id) { mesh.userData.target = id; targets.push(mesh); return mesh; }
+const proxyMat = new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false, colorWrite: false});
+function proxy(geo, pos, id, parent) { const m = target(new THREE.Mesh(geo, proxyMat), id); m.position.copy(pos); (parent || bike).add(m); return m; }
+
+// ombre au sol
+(function () {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, 'rgba(0,0,0,.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .7), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false}));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = .003; bike.add(sh);
+})();
+
+const R = V(-.53, .35), F = V(.55, .35), BB = V(0, .30), S = V(-.13, .82), HT = V(.40, .90), HB = V(.44, .74);
+
+// Roues. Le pneu a plus de segments pour pouvoir se creuser localement.
+const TIRE_R = .325, TIRE_T = .024;
+function makeWheel(c, id) {
+  const g = new THREE.Group(); g.position.copy(c); bike.add(g);
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(.305, .011, 10, 64), M.rim));
+  const mat = M.tire.clone(); HL[id] = [mat];
+  const geo = new THREE.TorusGeometry(TIRE_R, TIRE_T, 16, 180);
+  const tire = new THREE.Mesh(geo, mat); g.add(tire);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .11, 16), M.metal); hub.rotation.x = Math.PI / 2; g.add(hub);
+  const pts = [];
+  for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2, s = i % 2 ? .04 : -.04; pts.push(V(Math.cos(a) * .022, Math.sin(a) * .022, s), V(Math.cos(a + .3) * .3, Math.sin(a + .3) * .3, 0)); }
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({color: 0x8d969b})));
+  const ra = -2.2, refl = new THREE.Mesh(new THREE.BoxGeometry(.08, .028, .022), M.orange);
+  refl.position.set(Math.cos(ra) * .2, Math.sin(ra) * .2, 0); refl.rotation.z = ra; g.add(refl);
+  // zone de visée large autour du pneu
+  proxy(new THREE.TorusGeometry(TIRE_R, .07, 8, 48), V(0, 0, 0), id, g);
+  // « pouce » qui appuie
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(.019, .045, 6, 12), std(0xf2a03d, {roughness: .6}));
+  thumb.visible = false; g.add(thumb);
+  return {id, g, tire, base: Float32Array.from(geo.attributes.position.array), theta: Math.PI / 2, cur: 0, input: 0, said: false, thumb};
+}
+const TIRES = {'pneu-av': makeWheel(F, 'pneu-av'), 'pneu-ar': makeWheel(R, 'pneu-ar')};
+TIRES['pneu-av'].guard = [-.26, -.26 + 2.0]; TIRES['pneu-ar'].guard = [1.05, 1.05 + 2.45]; // arcs des garde-boue
+
+// cadre
+[[BB, S, .017], [S, HT, .016], [BB, HB, .021], [HB, HT, .023]].forEach(([a, b, r]) => bike.add(tube(a, b, r, M.frame)));
+[-1, 1].forEach(s => {
+  bike.add(tube(V(0, .30, s * .03), V(R.x, R.y, s * .055), .009, M.frame));
+  bike.add(tube(V(-.12, .78, s * .022), V(R.x, R.y, s * .055), .009, M.frame));
+  bike.add(tube(V(HB.x, HB.y, s * .035), V(F.x, F.y, s * .055), .011, M.frame));
+});
+{ const crown = new THREE.Mesh(new THREE.BoxGeometry(.05, .03, .13), M.frame); crown.position.copy(HB); bike.add(crown); }
+{ const bb = new THREE.Mesh(new THREE.CylinderGeometry(.024, .024, .09, 16), M.frame); bb.rotation.x = Math.PI / 2; bb.position.copy(BB); bike.add(bb); }
+{ const c = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .1), M.dark); c.position.set(.425, .725, 0); bike.add(c); }
+{ const c = new THREE.Mesh(new THREE.BoxGeometry(.03, .03, .1), M.dark); c.position.set(-.28, .62, 0); c.rotation.z = .8; bike.add(c); }
+function mudguard(c, start, arc) { const m = new THREE.Mesh(new THREE.TorusGeometry(.372, .012, 6, 48, arc), M.mud); m.scale.z = 2.6; m.position.copy(c); m.rotation.z = start; bike.add(m); }
+mudguard(F, -.26, 2.0); mudguard(R, 1.05, 2.45);
+[-1, 1].forEach(s => { bike.add(tube(V(-.2, .76, s * .06), V(-.67, .76, s * .06), .007, M.metal)); bike.add(tube(V(-.64, .76, s * .06), V(R.x, R.y, s * .065), .007, M.metal)); });
+bike.add(tube(V(-.2, .76, 0), V(-.125, .79, 0), .007, M.metal));
+// selle
+const SP = V(-.165, .96); bike.add(tube(S, SP, .012, M.metal));
+(function () {
+  const sh = new THREE.Shape(); sh.moveTo(.13, 0); sh.quadraticCurveTo(.13, .025, .06, .03); sh.quadraticCurveTo(-.04, .04, -.10, .085); sh.quadraticCurveTo(-.145, .06, -.145, 0);
+  sh.quadraticCurveTo(-.145, -.06, -.10, -.085); sh.quadraticCurveTo(-.04, -.04, .06, -.03); sh.quadraticCurveTo(.13, -.025, .13, 0);
+  const s = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, {depth: .028, bevelEnabled: true, bevelThickness: .012, bevelSize: .012, bevelSegments: 3}), M.saddle);
+  s.rotation.x = -Math.PI / 2; s.position.set(SP.x, SP.y + .012, 0); bike.add(s);
+})();
+// direction et leviers de frein (agrandis pour la VR)
+const steer = new THREE.Group(); steer.position.copy(HT); bike.add(steer);
+steer.add(tube(V(0, 0), V(-.01, .12), .013, M.metal));
+steer.add(tube(V(-.01, .12), V(.03, .13), .013, M.metal));
+steer.add(tube(V(.03, .13, -.29), V(.03, .13, .29), .011, M.metal));
+[-1, 1].forEach(s => steer.add(tube(V(.03, .13, s * .205), V(.03, .13, s * .295), .019, M.dark)));
+const LEVERS = {};
+[['frein-av', 1], ['frein-ar', -1]].forEach(([id, s]) => {
+  const p = new THREE.Group(); p.position.set(.03, .13, s * .15); steer.add(p);
+  p.add(new THREE.Mesh(new THREE.BoxGeometry(.034, .028, .034), M.dark));
+  const mat = M.metal.clone(); HL[id] = [mat];
+  const l = new THREE.Mesh(new THREE.BoxGeometry(.016, .018, .12), mat); l.position.set(.047, -.006, s * .065); p.add(l);
+  proxy(new THREE.SphereGeometry(.055, 12, 8), V(.03 + .047, .124, s * .215), id, steer);
+  LEVERS[id] = {id, g: p, s, cur: 0, input: 0, said: false};
+});
+// feu avant (agrandi), faisceau, halo
+bike.add(tube(V(HB.x + .02, HB.y + .01), V(.475, .775), .008, M.dark));
+const lampMat = M.dark.clone(); HL['feu-av'] = [lampMat];
+bike.add(tube(V(.465, .775), V(.535, .775), .03, lampMat, 20));
+const lensF = new THREE.Mesh(new THREE.CircleGeometry(.027, 24), M.lensF); lensF.position.set(.5355, .775, 0); lensF.rotation.y = Math.PI / 2; bike.add(lensF);
+const beam = new THREE.Mesh(new THREE.ConeGeometry(.17, .75, 28, 1, true),
+  new THREE.MeshBasicMaterial({color: 0xfff2b8, transparent: true, opacity: .22, depthWrite: false, side: THREE.DoubleSide}));
+beam.rotation.z = Math.PI / 2; beam.position.set(.535 + .375, .775, 0); beam.visible = false; bike.add(beam);
+const glowTex = (function () {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.22, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+})();
+const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: 0xfff4d0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false}));
+halo.scale.set(.3, .3, 1); halo.position.set(.545, .775, 0); halo.visible = false; bike.add(halo);
+proxy(new THREE.SphereGeometry(.075, 12, 8), V(.5, .775, 0), 'feu-av');
+// feu arrière, catadioptres
+{ const g = new THREE.Group(); g.position.set(-.685, .765, 0); bike.add(g);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(.03, .04, .065), M.dark));
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(.06, .032), M.lensR); l.position.x = -.0155; l.rotation.y = -Math.PI / 2; g.add(l); }
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(.014, .04, .04), M.white); m.position.set(.909, .254, 0); m.rotation.z = -.26; bike.add(m); }
+{ const m = new THREE.Mesh(new THREE.BoxGeometry(.014, .055, .05), M.red); m.position.set(-.896, .414, 0); m.rotation.z = -.17; bike.add(m); }
+// transmission, pédales
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(.1, .008, 8, 48), M.chain); ring.position.set(0, .30, .065); bike.add(ring);
+  const cog = new THREE.Mesh(new THREE.TorusGeometry(.042, .007, 8, 32), M.chain); cog.position.set(R.x, R.y, .065); bike.add(cog);
+  bike.add(tube(V(0, .40, .065), V(R.x, R.y + .042, .065), .0065, M.chain, 8));
+  bike.add(tube(V(0, .20, .065), V(R.x, R.y - .042, .065), .0065, M.chain, 8)); }
+[[1, V(.145, .21)], [-1, V(-.145, .39)]].forEach(([s, end]) => {
+  bike.add(tube(V(0, .30, s * .08), V(end.x, end.y, s * .08), .011, M.metal));
+  const p = new THREE.Group(); p.position.set(end.x, end.y, s * .13); bike.add(p);
+  p.add(new THREE.Mesh(new THREE.BoxGeometry(.1, .022, .09), M.dark));
+  [-1, 1].forEach(f => { const r = new THREE.Mesh(new THREE.BoxGeometry(.006, .016, .06), M.orange); r.position.x = f * .052; p.add(r); });
+});
+{ const qr = new THREE.Group(); qr.position.set(F.x, F.y, .072); qr.rotation.z = .28; bike.add(qr);
+  const q = new THREE.Mesh(new THREE.BoxGeometry(.014, .09, .008), M.metal); q.position.y = .045; qr.add(q); }
+
+const ROT0 = -.6; // vélo de trois quarts avant : les deux leviers se distinguent
+let rotY = ROT0, rotGoal = ROT0;
+bike.rotation.y = rotY;
+
+/* ================= Panneaux de texte en 3D ================= */
+const FONT = 'system-ui,"Segoe UI",Roboto,"Noto Sans",sans-serif';
+const PX = .5 / 1024; // échelle du pupitre : 1024 px = 0,5 m
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function wrap(ctx, text, maxW) {
+  const words = text.split(' '), lines = []; let cur = '';
+  for (const w of words) { const t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > maxW) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
+}
+function makePanel(wPx, hPx, wM, overlay) {
+  const c = document.createElement('canvas'); c.width = wPx; c.height = hPx;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mat = new THREE.MeshBasicMaterial({map: tex, transparent: true, depthWrite: false, depthTest: !overlay, toneMapped: false});
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(wM, wM * hPx / wPx), mat);
+  if (overlay) mesh.renderOrder = 10;
+  return {c, ctx, tex, mat, mesh};
+}
+function icon(ctx, x, y, r, ok) {
+  ctx.fillStyle = ok ? '#1f8a4c' : '#d0631a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.fillStyle = '#fff'; ctx.lineWidth = r * .22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (ok) { ctx.beginPath(); ctx.moveTo(x - r * .45, y + r * .02); ctx.lineTo(x - r * .1, y + r * .38); ctx.lineTo(x + r * .48, y - r * .35); ctx.stroke(); }
+  else { ctx.beginPath(); ctx.moveTo(x, y - r * .5); ctx.lineTo(x, y + r * .12); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y + r * .45, r * .12, 0, Math.PI * 2); ctx.fill(); }
+}
+
+// Retour après un geste : grand panneau près de la pièce, lisible à plus d'1 m.
+const fb = makePanel(1024, 300, .62, true); scene.add(fb.mesh); fb.mesh.visible = false;
+let fbTimer = 0, fbPart = null;
+function feedback(id, ok, text) {
+  const {ctx, c} = fb; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = 'rgba(255,255,255,.96)'; rrect(ctx, 6, 6, c.width - 12, c.height - 12, 36); ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = ok ? '#1f8a4c' : '#d0631a'; ctx.stroke();
+  icon(ctx, 92, 150, 58, ok);
+  ctx.fillStyle = '#51656c'; ctx.font = '600 38px ' + FONT; ctx.textBaseline = 'alphabetic'; ctx.fillText(PARTS[id].nom, 180, 78);
+  ctx.fillStyle = '#13242b'; ctx.font = '600 50px ' + FONT;
+  const lines = wrap(ctx, fr(text), c.width - 220).slice(0, 3);
+  const y0 = lines.length === 1 ? 168 : lines.length === 2 ? 148 : 128;
+  lines.forEach((l, i) => ctx.fillText(l, 180, y0 + i * 62));
+  fb.tex.needsUpdate = true; fb.mesh.visible = true; fb.mat.opacity = 1; fbTimer = 6; fbPart = id;
+}
+function hideFeedback() { fb.mesh.visible = false; fbPart = null; }
+
+// Étiquette au survol d'une pièce
+const tip = makePanel(512, 140, .27, true); scene.add(tip.mesh); tip.mesh.visible = false;
+let tipFor = null;
+function drawTip(id) {
+  if (tipFor === id) return; tipFor = id;
+  const {ctx, c} = tip; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = 'rgba(19,36,43,.9)'; rrect(ctx, 4, 4, c.width - 8, c.height - 8, 26); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '700 44px ' + FONT; ctx.fillText(PARTS[id].nom, 28, 60);
+  ctx.fillStyle = '#bfe3ef'; ctx.font = '500 32px ' + FONT; ctx.fillText(fr(PARTS[id].aide), 28, 108);
+  tip.tex.needsUpdate = true;
+}
+
+/* ================= Pupitre : consignes et boutons ================= */
+const desk = new THREE.Group(); scene.add(desk);
+const deskP = makePanel(1024, 620, .5, false); desk.add(deskP.mesh);
+let deskMsg = null, deskMsgTimer = 0;
+function drawDesk() {
+  const {ctx, c} = deskP; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = 'rgba(255,255,255,.95)'; rrect(ctx, 4, 4, c.width - 8, c.height - 8, 40); ctx.fill();
+  ctx.fillStyle = '#1d6a86'; ctx.font = '700 54px ' + FONT; ctx.fillText(fr('Mon vélo est-il prêt ?'), 44, 84);
+  const msg = deskMsg || INSTRUCTIONS;
+  ctx.fillStyle = deskMsg ? '#9a4510' : '#13242b';
+  let y = 150; msg.forEach((m, i) => { ctx.font = (deskMsg && i === 0 ? '700 ' : '500 ') + '40px ' + FONT;
+    wrap(ctx, fr(m), c.width - 88).forEach(l => { ctx.fillText(l, 44, y); y += 50; }); y += 8; });
+  deskP.tex.needsUpdate = true;
+}
+function flash(lines, sec) { deskMsg = lines; deskMsgTimer = sec; drawDesk(); }
+
+const buttons = [];
+function makeButton(label, wPx, xPx, primary, action) {
+  const hPx = 120, b = makePanel(wPx, hPx, wPx * PX, false);
+  b.mesh.position.set((xPx + wPx / 2 - 512) * PX, (310 - 470) * PX, .004);
+  b.draw = hover => {
+    const {ctx, c} = b; ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = primary ? (hover ? '#2b88aa' : '#1d6a86') : (hover ? '#cfe5ee' : '#e3ecef'); rrect(ctx, 4, 4, c.width - 8, c.height - 8, 28); ctx.fill();
+    if (hover) { ctx.lineWidth = 6; ctx.strokeStyle = '#13242b'; ctx.stroke(); }
+    ctx.fillStyle = primary ? '#fff' : '#13242b';
+    if (label === '<' || label === '>') { // flèche dessinée (pas de dépendance aux polices)
+      const s = label === '<' ? -1 : 1, cx = c.width / 2, cy = c.height / 2;
+      ctx.beginPath(); ctx.moveTo(cx + s * 26, cy); ctx.lineTo(cx - s * 16, cy - 30); ctx.lineTo(cx - s * 16, cy + 30); ctx.closePath(); ctx.fill();
+    } else { ctx.font = '700 40px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, c.width / 2, c.height / 2 + 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; }
+    b.tex.needsUpdate = true;
+  };
+  b.draw(false); b.action = action; b.hover = false; b.mesh.userData.button = b;
+  desk.add(b.mesh); buttons.push(b.mesh); return b;
+}
+makeButton('<', 140, 44, false, () => rotGoal -= ROT_STEP);
+makeButton('>', 140, 200, false, () => rotGoal += ROT_STEP);
+makeButton('Nouveau vélo', 340, 372, true, newBike);
+makeButton('Solution', 230, 730, false, showSolution);
+// libellé « Tourner » sous les flèches
+{ const t = makePanel(300, 50, 300 * PX, false); t.ctx.fillStyle = '#51656c'; t.ctx.font = '500 30px ' + FONT; t.ctx.textAlign = 'center';
+  t.ctx.fillText('Tourner le vélo', 150, 36); t.tex.needsUpdate = true; t.mesh.position.set((44 + 148 - 512) * PX, (310 - 560) * PX, .004); desk.add(t.mesh); }
+
+function placeDesk(eyeY) {
+  // devant, en bas : sous la ligne de regard vers le bas du vélo
+  desk.position.set(0, Math.max(.4, eyeY - .75), -.45);
+  desk.lookAt(0, eyeY, 0);
+}
+// compteur d'images par seconde (petit panneau séparé : pas de gros envoi de texture chaque seconde)
+const fpsP = makePanel(128, 40, 128 * PX, false); fpsP.mesh.position.set((1024 - 30 - 64 - 512) * PX, (310 - 600) * PX, .004); desk.add(fpsP.mesh);
+function drawFps(t) { const {ctx, c} = fpsP; ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = '#8a9aa0'; ctx.font = '400 24px ' + FONT; ctx.textAlign = 'right'; ctx.fillText(t, c.width - 4, 30); fpsP.tex.needsUpdate = true; }
+placeDesk(EYE_FALLBACK);
+drawDesk();
+
+/* ================= État du vélo ================= */
+let defects = new Set();
+let lightOn = false;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function newBike() {
+  const n = 1 + Math.floor(Math.random() * 3);
+  defects = new Set(shuffle(Object.keys(GESTES)).slice(0, n).map(g => { const l = GESTES[g]; return l[Math.floor(Math.random() * l.length)]; }));
+  setLight(false); hideFeedback(); rotGoal = ROT0;
+  flash(['Nouveau vélo.', 'Trouvez ses défauts et dites-les à voix haute.'], 6);
+}
+function showSolution() {
+  const list = [...defects].map(id => PARTS[id].defaut);
+  const txt = list.length > 1 ? list.slice(0, -1).join(', ') + ' et ' + list[list.length - 1] : list[0];
+  flash(['Solution : ' + defects.size + (defects.size > 1 ? ' défauts.' : ' défaut.'), txt.charAt(0).toUpperCase() + txt.slice(1) + '.'], 8);
+}
+const ok = id => !defects.has(id);
+
+/* ================= Son et vibration ================= */
+let actx = null;
+function audio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} return actx; }
+function click(f) {
+  const a = audio(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain();
+  o.type = 'square'; o.frequency.value = f || 1800; g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .06);
+}
+function haptic(p, intensity, ms) {
+  try { const h = p.src && p.src.gamepad && p.src.gamepad.hapticActuators && p.src.gamepad.hapticActuators[0]; if (h && h.pulse) h.pulse(intensity, ms); } catch (e) {}
+}
+
+/* ================= Gestes ================= */
+function setLight(on) {
+  lightOn = on; M.lensF.emissive.setHex(on ? 0xfff3c4 : 0x000000); M.lensF.emissiveIntensity = on ? 1.6 : 1; beam.visible = on; halo.visible = on;
+}
+const bikeInv = new THREE.Matrix4(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+function press(p) {
+  if (!p.hover) return;
+  if (p.hover.button) { click(1400); haptic(p, .4, 30); p.hover.button.action(); return; }
+  const id = p.hover.id; p.active = id; hideFeedback();
+  if (id === 'feu-av') {
+    click(ok(id) ? 2200 : 900); haptic(p, .5, 30);
+    if (ok(id)) { setLight(!lightOn); if (lightOn) feedback(id, true, PARTS[id].ok); }
+    else feedback(id, false, PARTS[id].ko);
+  } else if (TIRES[id]) {
+    const T = TIRES[id]; tmp.copy(p.point); T.g.worldToLocal(tmp);
+    T.theta = freeAngle(T, Math.atan2(tmp.y, tmp.x)); T.said = false;
+  } else if (LEVERS[id]) LEVERS[id].said = false;
+}
+function release(p) { p.active = null; }
+
+// L'empreinte du pouce doit rester visible : on l'écarte des garde-boue.
+function freeAngle(T, a) {
+  const [s, e] = T.guard, m = .18, n = x => ((x % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const rel = n(a - s), arc = e - s;
+  if (rel > arc + m && rel < 2 * Math.PI - m) return a;
+  return rel <= arc / 2 || rel >= 2 * Math.PI - m ? s - m : e + m;
+}
+function dent(T) {
+  const pos = T.tire.geometry.attributes.position, a = pos.array, b = T.base, d = T.cur;
+  const sig = .15; // largeur de l'empreinte (rad)
+  for (let i = 0; i < a.length; i += 3) {
+    const x = b[i], y = b[i + 1], z = b[i + 2];
+    let da = Math.atan2(y, x) - T.theta; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const w = Math.exp(-(da * da) / (2 * sig * sig));
+    if (w < .002 || d === 0) { a[i] = x; a[i + 1] = y; a[i + 2] = z; continue; }
+    const r = Math.hypot(x, y), k = d * w * Math.max(0, (r - (TIRE_R - TIRE_T)) / (2 * TIRE_T));
+    const nr = r - k;
+    a[i] = x / r * nr; a[i + 1] = y / r * nr; a[i + 2] = z * (1 + .9 * (d / TIRE_T) * w);
+  }
+  pos.needsUpdate = true; T.tire.geometry.computeVertexNormals();
+  const tr = TIRE_R + TIRE_T + .04 - d;
+  T.thumb.visible = d > .0004;
+  T.thumb.position.set(Math.cos(T.theta) * tr, Math.sin(T.theta) * tr, 0);
+  T.thumb.rotation.z = T.theta - Math.PI / 2;
+}
+
+function updateGestures(dt) {
+  const k = 1 - Math.pow(.0005, dt); // lissage indépendant de la fréquence
+  for (const id in LEVERS) {
+    const L = LEVERS[id]; L.input = 0; let who = null;
+    pointers.forEach(p => { if (p.active === id && p.value > L.input) { L.input = p.value; who = p; } });
+    const stop = ok(id) ? LEVER_STOP_OK : LEVER_TRAVEL;
+    const goal = Math.min(L.input * LEVER_TRAVEL, stop);
+    L.cur += (goal - L.cur) * k; L.g.rotation.y = -L.s * L.cur;
+    if (who && !L.said && L.cur > stop - .03) { L.said = true; feedback(id, ok(id), ok(id) ? PARTS[id].ok : PARTS[id].ko); haptic(who, ok(id) ? .6 : 1, ok(id) ? 40 : 90); click(ok(id) ? 1500 : 500); }
+  }
+  for (const id in TIRES) {
+    const T = TIRES[id]; T.input = 0; let who = null;
+    pointers.forEach(p => { if (p.active === id && p.value > T.input) { T.input = p.value; who = p; } });
+    const goal = T.input * (ok(id) ? DENT_OK : DENT_KO), prev = T.cur;
+    T.cur += (goal - T.cur) * k; if (Math.abs(T.cur) < 1e-5) T.cur = 0;
+    if (T.cur !== prev) dent(T);
+    if (who && !T.said && T.input > .6 && T.cur > goal * .85) { T.said = true; feedback(id, ok(id), ok(id) ? PARTS[id].ok : PARTS[id].ko); haptic(who, ok(id) ? .7 : .2, ok(id) ? 50 : 220); }
+  }
+}
+
+/* ================= Pointeurs : manettes et souris ================= */
+const raycaster = new THREE.Raycaster(); raycaster.far = 6;
+const pointers = [];
+function makePointer(kind) { const p = {kind, hover: null, point: new THREE.Vector3(), pressed: false, value: 0, active: null, src: null, obj: null}; pointers.push(p); return p; }
+
+const laserMat = new THREE.MeshBasicMaterial({color: 0x2b88aa, transparent: true, opacity: .75, depthWrite: false});
+const cursorMat = new THREE.MeshBasicMaterial({color: 0xffffff, depthTest: false, transparent: true});
+for (let i = 0; i < 2; i++) {
+  const c = renderer.xr.getController(i); rig.add(c);
+  const p = makePointer('xr'); p.obj = c;
+  const laser = new THREE.Mesh(new THREE.CylinderGeometry(.0018, .0018, 1, 6, 1, true), laserMat);
+  laser.rotation.x = -Math.PI / 2; laser.position.z = -.5; const lg = new THREE.Group(); lg.add(laser); c.add(lg); p.laser = lg;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(.035, .022, .11), std(0x30383d, {roughness: .6})); body.position.z = .05; c.add(body);
+  const cur = new THREE.Mesh(new THREE.RingGeometry(.006, .011, 20), cursorMat); cur.renderOrder = 11; scene.add(cur); p.cursor = cur;
+  c.visible = false; cur.visible = false;
+  c.addEventListener('connected', e => { p.src = e.data; c.visible = !e.data.hand; });
+  c.addEventListener('disconnected', () => { p.src = null; c.visible = false; p.cursor.visible = false; p.hover = null; p.active = null; });
+  c.addEventListener('selectstart', () => { p.pressed = true; press(p); });
+  c.addEventListener('selectend', () => { p.pressed = false; release(p); });
+}
+const mouse = makePointer('mouse'); const ndc = new THREE.Vector2(9, 9);
+const el = renderer.domElement;
+el.addEventListener('pointermove', e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
+el.addEventListener('pointerdown', e => { ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); castMouse(); mouse.pressed = true; press(mouse); });
+addEventListener('pointerup', () => { mouse.pressed = false; release(mouse); });
+el.addEventListener('pointerleave', () => ndc.set(9, 9));
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') rotGoal -= ROT_STEP; if (e.key === 'ArrowRight') rotGoal += ROT_STEP; });
+
+const hitList = () => targets.concat(buttons);
+function applyHit(p, hits) {
+  const h = hits[0];
+  let hover = null;
+  if (h) { p.point.copy(h.point); if (h.object.userData.button) hover = {button: h.object.userData.button}; else hover = {id: h.object.userData.target}; }
+  // survol des boutons
+  const prevB = p.hover && p.hover.button, nextB = hover && hover.button;
+  if (prevB !== nextB) { if (prevB) prevB.draw(false); if (nextB) nextB.draw(true); }
+  p.hover = hover; return h;
+}
+function castMouse() { raycaster.setFromCamera(ndc, camera); return applyHit(mouse, ndc.x > 2 ? [] : raycaster.intersectObjects(hitList(), false)); }
+const rotM = new THREE.Matrix4();
+function castController(p) {
+  const c = p.obj; c.updateMatrixWorld();
+  rotM.identity().extractRotation(c.matrixWorld);
+  raycaster.ray.origin.setFromMatrixPosition(c.matrixWorld);
+  raycaster.ray.direction.set(0, 0, -1).applyMatrix4(rotM);
+  const h = applyHit(p, raycaster.intersectObjects(hitList(), false));
+  const len = h ? h.distance : 3; p.laser.scale.set(1, 1, len);
+  p.cursor.visible = !!h; if (h) { p.cursor.position.copy(h.point); p.cursor.lookAt(raycaster.ray.origin); }
+}
+function readValue(p) {
+  if (p.kind === 'mouse') return p.pressed ? 1 : 0;
+  if (!p.pressed) return 0;
+  const gp = p.src && p.src.gamepad, b = gp && gp.buttons && gp.buttons[0];
+  if (!b) return 1;
+  return b.value > .05 ? b.value : (b.pressed ? 1 : .9);
+}
+
+/* ================= Session VR ================= */
+const btn = document.getElementById('enter'), msgEl = document.getElementById('msg');
+const msg = t => { msgEl.textContent = t; };
+let session = null, placeFrames = 0;
+async function checkXR() {
+  if (!('xr' in navigator)) { btn.textContent = 'VR non disponible'; msg('Ce navigateur ne gère pas WebXR. Aperçu à la souris : pointez et cliquez sur une pièce.'); return; }
+  if (!window.isSecureContext) { btn.textContent = 'VR non disponible'; msg('La VR exige une adresse en https.'); return; }
+  let okVR = false; try { okVR = await navigator.xr.isSessionSupported('immersive-vr'); } catch (e) {}
+  if (!okVR) { btn.textContent = 'VR non disponible'; msg('Pas de casque détecté. Aperçu à la souris : pointez et cliquez sur une pièce.'); return; }
+  btn.disabled = false; btn.textContent = 'Entrer en VR'; msg('');
+}
+btn.addEventListener('click', async () => {
+  audio();
+  if (session) { session.end(); return; }
+  try {
+    const s = await navigator.xr.requestSession('immersive-vr', {optionalFeatures: ['local-floor']});
+    let type = 'local-floor';
+    try { await s.requestReferenceSpace('local-floor'); } catch (e) { type = 'local'; }
+    renderer.xr.setReferenceSpaceType(type);
+    rig.position.y = type === 'local' ? EYE_FALLBACK : 0;
+    await renderer.xr.setSession(s);
+    session = s; placeFrames = 0; btn.textContent = 'Quitter la VR';
+    if (mouse.hover && mouse.hover.button) mouse.hover.button.draw(false); mouse.hover = null; mouse.pressed = false; mouse.active = null;
+    s.addEventListener('end', () => {
+      session = null; rig.position.y = 0; desktopCamera(); placeDesk(EYE_FALLBACK);
+      pointers.forEach(p => { if (p.kind === 'xr') { p.cursor.visible = false; p.hover = null; p.active = null; p.pressed = false; } });
+      btn.textContent = 'Entrer en VR';
+    });
+    console.log('Espace de référence :', type);
+  } catch (e) { msg('Impossible d’entrer en VR : ' + (e && e.message || e)); }
+});
+checkXR();
+
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+/* ================= Boucle ================= */
+const clock = new THREE.Clock(); let fpsN = 0, fpsT = 0;
+const head = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), .1);
+  const xr = renderer.xr.isPresenting;
+  camera.getWorldPosition(head);
+
+  // placer le pupitre à hauteur des yeux mesurée, une fois la session lancée
+  if (xr && placeFrames < 30) { placeFrames++; if (placeFrames === 30 || (placeFrames > 5 && head.y > .5)) { placeDesk(Math.min(1.9, Math.max(.9, head.y))); placeFrames = 30; } }
+
+  // rotation du vélo : pavé tactile ou joystick
+  pointers.forEach(p => {
+    const gp = p.src && p.src.gamepad; if (!gp || !gp.axes) return;
+    const ax = Math.abs(gp.axes[2] || 0) > Math.abs(gp.axes[0] || 0) ? gp.axes[2] : gp.axes[0];
+    if (Math.abs(ax) > .35) rotGoal += ax * dt * 1.4;
+  });
+  rotY += (rotGoal - rotY) * (1 - Math.pow(.002, dt)); bike.rotation.y = rotY; bike.updateMatrixWorld();
+
+  // pointeurs
+  if (xr) pointers.forEach(p => { if (p.kind === 'xr' && p.src && p.obj.visible) castController(p); else if (p.kind === 'xr') p.cursor.visible = false; });
+  else castMouse();
+  pointers.forEach(p => p.value = readValue(p));
+  el.style.cursor = mouse.hover ? 'pointer' : 'default';
+
+  // surlignage des pièces visées
+  const hov = new Set(); pointers.forEach(p => { if (p.hover && p.hover.id && !TIRES[p.active]) hov.add(p.hover.id); if (p.active && !TIRES[p.active]) hov.add(p.active); }); // pneu pressé : pas de surlignage, pour voir le creux
+  for (const id in HL) HL[id].forEach(m => m.emissive.setHex(hov.has(id) ? 0x1d5f78 : 0x000000));
+
+  updateGestures(dt);
+
+  // étiquette de survol
+  const tp = pointers.find(p => p.hover && p.hover.id && !p.active && (xr ? p.kind === 'xr' : p.kind === 'mouse'));
+  if (tp && tp.hover.id !== fbPart) {
+    drawTip(tp.hover.id); tmp.copy(tp.point); tmp2.subVectors(head, tmp).normalize();
+    tip.mesh.position.copy(tmp).addScaledVector(tmp2, .15); tip.mesh.position.y += .09; tip.mesh.lookAt(head); tip.mesh.visible = true;
+  } else tip.mesh.visible = false;
+
+  // panneau de retour : au-dessus de la pièce, tourné vers l'utilisateur
+  if (fb.mesh.visible) {
+    fbTimer -= dt; if (fbTimer <= 0) hideFeedback(); else {
+      const o = targets.find(t => t.userData.target === fbPart); o.getWorldPosition(tmp);
+      tmp2.subVectors(head, tmp).normalize(); fb.mesh.position.copy(tmp).addScaledVector(tmp2, .3);
+      fb.mesh.position.y = Math.min(Math.max(fb.mesh.position.y + .2, .95), head.y - .08); fb.mesh.lookAt(head); fb.mat.opacity = Math.min(1, fbTimer / .5);
+    }
+  }
+
+  if (deskMsg) { deskMsgTimer -= dt; if (deskMsgTimer <= 0) { deskMsg = null; drawDesk(); } }
+  fpsN++; fpsT += dt; if (fpsT >= 1) { drawFps(Math.round(fpsN / fpsT) + ' i/s'); fpsN = 0; fpsT = 0; }
+
+  renderer.render(scene, camera);
+});
+newBike(); deskMsg = null; drawDesk();
+// accès pour les tests automatiques
+window.__velo = {THREE, camera, targets, buttons, fb, defects: () => [...defects], setDefects: l => { defects = new Set(l); }};
+</script>
+</body>
+</html>
