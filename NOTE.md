@@ -37,7 +37,7 @@ Hypothèses à confirmer après le test :
 
 - **Vibration absente** : le retour « ferme » ou « mou » du pneu passe seulement par l'image et le texte.
 - **3DoF** : pas de déplacement autour du vélo, pas de main proche de la pièce. Le geste reste un pointage au laser. Le gain sur la tablette peut être faible.
-- **Navigateur du Pico G3** : la prise en charge WebXR est confirmée par l'étape 0, mais pas les entrées de la télécommande (gâchette, pavé, vibration).
+- **Navigateur du Pico G3** : WebXR, gâchette et pavé tactile fonctionnent (test du 04/12/2026). Une mise à jour du navigateur peut changer ce comportement.
 - **Hors ligne** : une page web demande une connexion. Une version salon ou intervention devra fonctionner sans réseau.
 - **Hébergement** : GitHub Pages sur dépôt privé est payant.
 
