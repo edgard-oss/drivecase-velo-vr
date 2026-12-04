@@ -1,20 +1,54 @@
-# « Changer de place » — atelier vélo en réalité virtuelle (concept v1, 04/12/2026)
+# Atelier vélo en réalité virtuelle — pistes de conception (v1, 04/12/2026)
 
-Prévu pour remplacer le § 4 de « claude/idees-atelier-vr-velo.md ».
-Ce fichier n'est pas dans le dépôt au 04/12/2026 : ce document reste autonome en attendant.
+Contexte : deux démonstrations WebXR fonctionnent sur Pico G3 (« Mon vélo est-il prêt ? », « Le voyez-vous ? »), développées via Claude Code et publiées sur GitHub Pages.
 Chaque point est marqué **Fait**, **Hypothèse** ou **Recommandation**.
 
-## 1. Décisions d'Edgard (04/12)
+## 1. Règles de conception déduites des deux démonstrations
+
+| Règle | Raison |
+|---|---|
+| Point de vue fixe ; la mécanique = tourner la tête | **Fait** : le Pico G3 est en 3DoF. Il suit la rotation de la tête, pas les déplacements. |
+| L'utilisateur ne roule jamais | Évite le simulateur (Edukride, partenaire potentiel) et le mal des transports. |
+| Pas de scène d'accident ; arrêt sur image à la place | Ton pédagogique, non anxiogène. |
+| Valeur ajoutée = ce qu'un écran ne fait pas | Échelle réelle, vision à 360°, se mettre à la place d'un autre usager. |
+| Scènes de 2 à 3 minutes | Débit en groupe ; confort. |
+| Réutiliser les briques existantes | Habitacle, nuit, pointeur laser, panneaux 3D, textes. |
+
+## 2. Pistes
+
+| N° | Piste | Principe | Pourquoi en VR | Réutilisation | Effort (hypothèse) |
+|---|---|---|---|---|---|
+| A | Dans la cabine | Assis au poste d'un poids lourd à l'arrêt, avant de tourner à droite. Trouver les 3 cyclistes, à l'œil puis dans les rétroviseurs. Révélation des zones invisibles au sol. Bascule finale : vue du cycliste placé dans l'angle mort. | Hauteur de cabine, 360°, échelle. Changement de point de vue. | Habitacle de « Le voyez-vous ? » | Moyen : rétroviseurs = rendus secondaires, performance G3 à vérifier |
+| B | La portière | Au volant d'une voiture garée. Un cycliste arrive. Regarder le rétroviseur puis par-dessus l'épaule avant d'ouvrir. Sinon : arrêt sur image et silhouette du cycliste. | La rotation de la tête est mesurable : on sait si l'utilisateur a regardé. | Habitacle | Faible |
+| C | Le carrefour en maquette | Carrefour miniature posé sur une table virtuelle. Placer le cycliste (sas vélo, distance aux portières, position pour tourner). Puis passer au niveau du cycliste pour vérifier. | Vue de dessus et vue au sol dans la même scène. | Contenu du Carrefour des pièges | Moyen |
+| D | Chasse aux pièges à 360° | Scène fixe d'une rue. Trouver 8 dangers pour un cycliste en temps limité, y compris derrière soi. | Regarder derrière soi, impossible sur une fresque. | Logique Scanrisk (P9880) | Faible avec une photo 360° ; moyen en 3D |
+| E | Estimez la vitesse | Automobiliste arrêté au stop. Des cyclistes arrivent : vélo classique, VAE, speed bike. Décider « je passe » ou « j'attends ». Révélation du point d'arrivée. | Perception de la vitesse et de la distance à l'échelle réelle. | Scène de route | Moyen |
+
+### Pistes écartées
+- Toute scène où l'utilisateur pédale ou roule : simulateur (recouvrement Edukride) et malaise.
+- Le dépassement vécu par le cycliste : suppose un cycliste en mouvement.
+- Un quiz de panneaux en VR : aucun apport par rapport à un écran.
+
+## 3. Données et points à sourcer
+- **Fait** : 17 cyclistes tués contre un poids lourd en 2024, sur 132 tués contre un antagoniste (ONISR ; voir « claude/options-direction-velo.md »). Appuie la piste A.
+- **Hypothèse à sourcer** : les autres usagers sous-estiment la vitesse d'un VAE (piste E). Ne pas l'affirmer sans étude.
+- **À vérifier sur Légifrance** : ouverture de portière dangereuse (art. R. 417-7, piste B) ; signalisation d'angle mort des poids lourds (piste A).
+
+## 4. Format d'atelier retenu : « Changer de place » (concept v1, 04/12/2026)
+
+Remplace la première version de ce paragraphe.
+
+### 4.1. Décisions d'Edgard (04/12)
 - Concept « Changer de place » retenu : plusieurs scènes enchaînent les points de vue.
 - Modèle économique du casque et vente de contenu : déjà validés. Hors sujet ici.
 - Retours internes sur les 2 démonstrations : tous favorables.
 - Reprise du projet par la cheffe de produit au départ d'Edgard.
 
-## 2. Promesse
+### 4.2. Promesse
 Fil rouge : **« Qui voit qui ? »**
 L'utilisateur occupe tour à tour la place de chaque usager. Il découvre ce que l'autre ne peut pas voir. Il termine à la place du cycliste et applique ce qu'il a appris.
 
-## 3. Règles communes à toutes les scènes
+### 4.3. Règles communes à toutes les scènes
 - Point de vue fixe. L'utilisateur tourne la tête, il ne se déplace pas (Pico G3 en 3DoF).
 - L'utilisateur ne conduit pas et ne pédale pas. Les véhicules sont à l'arrêt, ou l'utilisateur observe. Condition du non-recouvrement avec Edukride.
 - Aucun choc. Arrêt sur image et silhouette à la place.
@@ -25,9 +59,9 @@ L'utilisateur occupe tour à tour la place de chaque usager. Il découvre ce que
   4. **Essai 2 — la règle.** Il recommence en appliquant la règle.
   5. **À retenir.** Une règle, une source.
 - Durée : 2 à 3 minutes par scène.
-- Chaque scène enregistre ses mesures (voir § 6).
+- Chaque scène enregistre ses mesures (voir § 4.6).
 
-## 4. Les 4 scènes
+### 4.4. Les 4 scènes
 
 | N° | Place | Scène | Ce que l'utilisateur fait | Révélation | À retenir | État |
 |---|---|---|---|---|---|---|
@@ -42,9 +76,9 @@ L'utilisateur occupe tour à tour la place de chaque usager. Il découvre ce que
 - **À sourcer** : un chiffre officiel sur les collisions par ouverture de portière (scène 3). Sans source, ne pas en citer.
 - **À vérifier sur Légifrance** : art. R. 417-7 du Code de la route (ouverture de portière) ; obligation de signalisation des angles morts des poids lourds ; règles du sas vélo.
 
-## 5. Formats d'animation
+### 4.5. Formats d'animation
 
-### Groupe d'environ 20 personnes (45 à 60 min)
+#### Groupe d'environ 20 personnes (45 à 60 min)
 | Temps | Étape | Matériel |
 |---|---|---|
 | 5 min | Accueil. Quiz « avant » (6 questions). | Quiz papier ou en ligne |
@@ -54,18 +88,18 @@ L'utilisateur occupe tour à tour la place de chaque usager. Il découvre ce que
 - Le groupe ne doit pas souffler la réponse au joueur. Il vote **avant** de regarder.
 - **Hypothèse** : la diffusion du casque vers un écran fonctionne. Pico annonce un module de diffusion (« Streaming ») dans sa suite professionnelle. Non testé sur nos démonstrations.
 
-### Stand grand public
+#### Stand grand public
 - 1 scène par passage, 2 à 3 minutes. Recommandation : scène 4, la plus complète (elle intègre la révélation de la scène 2).
 - Le public qui attend regarde l'écran.
 
-### Contenu du pack (logique P9860)
+#### Contenu du pack (logique P9860)
 - Contenu VR (4 scènes + module « Mon vélo est-il prêt ? »).
 - Script animateur, scène par scène : questions de vote, débrief, erreurs fréquentes.
-- Quiz avant et après (6 questions). Il sert aussi à mesurer l'apprentissage (§ 6).
+- Quiz avant et après (6 questions). Il sert aussi à mesurer l'apprentissage (§ 4.6).
 - Fiches savoirs : visibilité, angle mort, portière, placement au feu.
 - Cartes de vote.
 
-## 6. Mesure de la valeur pédagogique
+### 4.6. Mesure de la valeur pédagogique
 
 Cadre : les 4 niveaux de Kirkpatrick (modèle courant d'évaluation des formations).
 
@@ -91,7 +125,7 @@ Mesures automatiques par scène (anonymes, stockées dans le casque, exportables
 
 **Argument commercial** : le quiz avant et après donne au client un indicateur d'action. Utile pour un DUERP ou un bilan de campagne. Hypothèse à valider avec les commerciaux.
 
-## 7. Fonctionnement sans réseau
+### 4.7. Fonctionnement sans réseau
 
 | Option | Principe | Effort | Risque |
 |---|---|---|---|
@@ -103,7 +137,7 @@ Mesures automatiques par scène (anonymes, stockées dans le casque, exportables
 - **Fait** : un développeur signale qu'une application WebXR en PWA sur Pico 4 ne gardait pas tous ses fichiers en cache. Solution : lister chaque fichier à précharger.
 - **Recommandation** : tester l'option 1 sur une démonstration existante (estimation : 1 jour). Garder l'option 2 en repli.
 
-## 8. Plan de développement
+### 4.8. Plan de développement
 | Ordre | Tâche | Effort (hypothèse) |
 |---|---|---|
 | 0 | Test hors ligne (PWA) sur « Mon vélo est-il prêt ? » | 1 j |
@@ -113,12 +147,27 @@ Mesures automatiques par scène (anonymes, stockées dans le casque, exportables
 | 4 | Enchaînement des scènes, menu animateur, mesures, export | 2 j |
 | 5 | Test : 5 à 10 personnes extérieures, quiz avant/après | 1 j |
 
-## 9. Passation à la cheffe de produit
+### 4.9. Passation à la cheffe de produit
 - Avant le 9/12 : lui donner l'accès au compte GitHub et au dépôt.
 - Lui remettre ce document, les 2 briefs VR et l'adresse des démonstrations.
 - Méthode : un brief par scène, collé dans Claude Code ; test dans le casque ; correction.
 
-## 10. Questions ouvertes
+### 4.10. Questions ouvertes
 1. Le quiz avant/après : papier ou sur le téléphone des participants ?
 2. Combien de casques par pack ? Un seul limite le format groupe à des volontaires.
 3. Qui valide le contenu réglementaire (Légifrance) avant le test client ?
+
+## 5. Angles morts
+1. Les démonstrations prouvent la faisabilité technique sur 1 casque. Elles ne prouvent ni la valeur pédagogique, ni le confort, ni l'intention d'achat. Le test à 5 personnes prévu dans les briefs reste le juge.
+2. Débit : 20 personnes × 3 minutes = 60 minutes de casque, hors mise en place. Le format groupe dépend de la projection.
+3. Prix : casque inclus ou non. La réponse change le prix et la cible (1 000 à 1 500 € HT). À chiffrer sur devis.
+4. Hors ligne : une page web exige du réseau sur place. Hors périmètre des démonstrations, bloquant pour un produit.
+5. Continuité : départ d'Edgard le 9/12. Qui maintient le code et le dépôt GitHub ?
+6. Cadrage : le projet exclut le développement industriel et vise fin janvier. Un atelier VR est un autre produit, avec un autre calendrier. Décision du 29/10 : exploration sans budget.
+7. Edukride : les pistes A, B et E placent l'utilisateur dans un véhicule. Elles restent acceptables tant qu'il ne conduit pas.
+
+## 6. Recommandation
+1. Faire passer le test à 5 personnes sur les deux démonstrations avant tout nouveau développement.
+2. Prototyper ensuite la piste A : plus forte sur les collisions, idéale en 3DoF, réutilise l'habitacle.
+3. Ajouter la piste B : effort faible, élargit la cible entreprise à tous les salariés automobilistes.
+4. Faire trancher par la direction : atelier VR = produit séparé ou module du pack.
