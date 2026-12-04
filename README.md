@@ -40,12 +40,12 @@ Sur ordinateur, la page fonctionne en aperçu à la souris (flèches du clavier 
 
 - WebXR et three.js r160, sans application native.
 - Espace de référence `local-floor` si le casque le fournit. Sinon `local`, avec des yeux supposés à 1,25 m (personne assise).
-- Vélo à 1,2 m devant l'utilisateur. Le brief indique 1 m (§ 5, ligne 1) puis 1,2 m (§ 5, ligne 6) ; 1,2 m garde le vélo entier dans le champ de vision.
+- Vélo à 1,7 m devant l'utilisateur, sur un socle. La hauteur du socle suit la hauteur des yeux mesurée par le casque (0 à 0,9 m). Le centre du vélo arrive environ 20 cm sous les yeux. Choix issu du test Pico G3 du 04/12/2026 : à 1,2 m et posé au sol, le vélo était trop bas et trop proche.
 - Vélo présenté de trois quarts avant : vu de profil, les deux leviers se superposent.
-- Aucune vibration garantie : la page la demande, mais la télécommande du G3 peut ne pas la gérer.
+- Vibration : la page la demande, mais aucune vibration n'a été ressentie sur le Pico G3 (test du 04/12/2026).
 - La gâchette analogique, si elle existe, pilote la course du levier et l'enfoncement du pneu. Sinon, la course est complète dès l'appui.
 
 ## Limites connues
 
-- Non testé sur Pico G3 au moment de l'écriture : tests faits en aperçu souris uniquement (navigateur Chromium sans casque).
-- Mise en route en VR, télécommande et pavé tactile à vérifier sur le casque.
+- Testé sur Pico G3 le 04/12/2026 : immersion, laser, gâchette, pavé tactile et lisibilité fonctionnent. Pas de vibration.
+- Nouvelle hauteur et nouvelle distance du vélo : à retester sur le casque.

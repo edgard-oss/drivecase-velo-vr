@@ -6,16 +6,16 @@ Trame à compléter après le test sur casque. Les parties « à remplir » ne s
 
 | Point | Résultat | Remarque |
 |---|---|---|
-| Bouton « Entrer en VR » ouvre l'immersion | à remplir | |
+| Bouton « Entrer en VR » ouvre l'immersion | oui | Test du 04/12/2026 |
 | Espace de référence obtenu (`local-floor` ou `local`) | à remplir | Visible dans la console du navigateur |
-| La télécommande pointe (laser visible) | à remplir | |
-| La gâchette déclenche les gestes | à remplir | |
+| La télécommande pointe (laser visible) | oui | |
+| La gâchette déclenche les gestes | oui | |
 | Gâchette analogique (course progressive) | à remplir | |
-| Pavé tactile : rotation du vélo | à remplir | Sinon, flèches du pupitre |
-| Vibration | à remplir | |
-| Images par seconde (compteur du pupitre) | à remplir | Cible : 72 |
-| Lisibilité des panneaux | à remplir | |
-| Hauteur du vélo et du pupitre (assis, debout) | à remplir | |
+| Pavé tactile : rotation du vélo | oui | |
+| Vibration | non | La télécommande du G3 ne la gère pas, ou le navigateur ne la transmet pas |
+| Images par seconde (compteur du pupitre) | compteur affiché | Valeur relevée : à remplir. Cible : 72 |
+| Lisibilité des panneaux | oui | |
+| Hauteur du vélo et du pupitre (assis, debout) | non, puis corrigé | Vélo trop bas et trop proche : ajout d'un socle réglé sur la hauteur des yeux, vélo à 1,7 m, pupitre remonté. À retester |
 
 ## 2. Temps passé
 
@@ -35,6 +35,7 @@ Hypothèses à confirmer après le test :
 
 ## 4. Risques identifiés
 
+- **Vibration absente** : le retour « ferme » ou « mou » du pneu passe seulement par l'image et le texte.
 - **3DoF** : pas de déplacement autour du vélo, pas de main proche de la pièce. Le geste reste un pointage au laser. Le gain sur la tablette peut être faible.
 - **Navigateur du Pico G3** : la prise en charge WebXR est confirmée par l'étape 0, mais pas les entrées de la télécommande (gâchette, pavé, vibration).
 - **Hors ligne** : une page web demande une connexion. Une version salon ou intervention devra fonctionner sans réseau.

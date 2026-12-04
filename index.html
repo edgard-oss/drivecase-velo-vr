@@ -25,7 +25,7 @@ import * as THREE from './vendor/three.module.min.js';
 window.__veloOK = true;
 
 /* ================= Réglages ================= */
-const BIKE_DIST = 1.2;        // distance du vélo (m)
+const BIKE_DIST = 1.7;        // distance du vélo (m) — test Pico G3 du 04/12 : 1,2 m trop proche
 const EYE_FALLBACK = 1.25;    // hauteur des yeux si le casque ne donne pas le sol (personne assise)
 const LEVER_TRAVEL = 0.62;    // course max du levier (rad) : touche la poignée
 const LEVER_STOP_OK = 0.30;   // frein réglé : s'arrête à mi-course
@@ -69,7 +69,7 @@ scene.fog = new THREE.Fog(SKY, 5, 13);
 const rig = new THREE.Group(); scene.add(rig);   // porte la caméra et les manettes
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.03, 40);
 rig.add(camera);
-function desktopCamera() { camera.position.set(0, EYE_FALLBACK, 0); camera.lookAt(0.05, 0.5, -BIKE_DIST); }
+function desktopCamera() { camera.position.set(0, EYE_FALLBACK, 0); camera.lookAt(0.05, EYE_FALLBACK - .45, -BIKE_DIST); }
 desktopCamera();
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8a989e, 2.4));
@@ -105,6 +105,10 @@ const M = {
 };
 
 const bike = new THREE.Group(); bike.position.set(0, 0, -BIKE_DIST); scene.add(bike);
+// Socle : monte le vélo vers le regard (test Pico G3 : vélo posé au sol trop bas)
+const podium = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1, .9), std(0xb9c4c6, {roughness: .9}));
+podium.position.set(0, -.5, -BIKE_DIST); scene.add(podium);
+function setPodium(h) { bike.position.y = h; podium.scale.y = Math.max(h, .001); podium.position.y = h / 2; podium.visible = h > .01; }
 const targets = [];   // zones visées par le laser
 const HL = {};        // matériaux à surligner par pièce
 function target(mesh, id) { mesh.userData.target = id; targets.push(mesh); return mesh; }
@@ -181,7 +185,7 @@ const LEVERS = {};
   p.add(new THREE.Mesh(new THREE.BoxGeometry(.034, .028, .034), M.dark));
   const mat = M.metal.clone(); HL[id] = [mat];
   const l = new THREE.Mesh(new THREE.BoxGeometry(.016, .018, .12), mat); l.position.set(.047, -.006, s * .065); p.add(l);
-  proxy(new THREE.SphereGeometry(.055, 12, 8), V(.03 + .047, .124, s * .215), id, steer);
+  proxy(new THREE.SphereGeometry(.065, 12, 8), V(.03 + .047, .124, s * .215), id, steer);
   LEVERS[id] = {id, g: p, s, cur: 0, input: 0, said: false};
 });
 // feu avant (agrandi), faisceau, halo
@@ -324,8 +328,10 @@ makeButton('Solution', 230, 730, false, showSolution);
   t.ctx.fillText('Tourner le vélo', 150, 36); t.tex.needsUpdate = true; t.mesh.position.set((44 + 148 - 512) * PX, (310 - 560) * PX, .004); desk.add(t.mesh); }
 
 function placeDesk(eyeY) {
-  // devant, en bas : sous la ligne de regard vers le bas du vélo
-  desk.position.set(0, Math.max(.4, eyeY - .75), -.45);
+  // Socle : le centre du vélo (0,55 m) arrive environ 20 cm sous les yeux.
+  setPodium(Math.min(.9, Math.max(0, eyeY - .75)));
+  // Pupitre : devant, sous la ligne de regard vers le bas du vélo.
+  desk.position.set(0, Math.max(.5, eyeY - .5), -.55);
   desk.lookAt(0, eyeY, 0);
 }
 // compteur d'images par seconde (petit panneau séparé : pas de gros envoi de texture chaque seconde)
@@ -563,8 +569,8 @@ renderer.setAnimationLoop(() => {
   if (fb.mesh.visible) {
     fbTimer -= dt; if (fbTimer <= 0) hideFeedback(); else {
       const o = targets.find(t => t.userData.target === fbPart); o.getWorldPosition(tmp);
-      tmp2.subVectors(head, tmp).normalize(); fb.mesh.position.copy(tmp).addScaledVector(tmp2, .3);
-      fb.mesh.position.y = Math.min(Math.max(fb.mesh.position.y + .2, .95), head.y - .08); fb.mesh.lookAt(head); fb.mat.opacity = Math.min(1, fbTimer / .5);
+      tmp2.subVectors(head, tmp).normalize(); fb.mesh.position.copy(tmp).addScaledVector(tmp2, .5);
+      fb.mesh.position.y = Math.min(Math.max(fb.mesh.position.y + .2, bike.position.y + .9), head.y - .05); fb.mesh.lookAt(head); fb.mat.opacity = Math.min(1, fbTimer / .5);
     }
   }
 
