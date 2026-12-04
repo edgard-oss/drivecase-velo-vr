@@ -4,8 +4,11 @@
 |---|---|---|
 | Mon vélo est-il prêt ? | racine | `https://edgard-oss.github.io/drivecase-velo-vr/` |
 | Le voyez-vous ? | `voyez-vous/` | `https://edgard-oss.github.io/drivecase-velo-vr/voyez-vous/` |
+| Dans la cabine | `cabine/` | `https://edgard-oss.github.io/drivecase-velo-vr/cabine/` |
 
 « Le voyez-vous ? » : de nuit, au volant, repérer un cycliste au laser, l'équiper, comparer. Trame de note : `voyez-vous/NOTE.md`.
+
+« Dans la cabine » : au volant d'un poids lourd arrêté au feu, trouver 3 cyclistes à l'œil et dans les rétroviseurs, puis prendre la place du cycliste caché. Détails, paramètres de test et note : `cabine/NOTE.md`.
 
 # Mon vélo est-il prêt ? — démonstration VR (Pico G3)
 

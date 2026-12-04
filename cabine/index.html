@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dans la cabine — VR</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#bfd6e6;color:#eef1ea;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#enter{pointer-events:auto;font:700 20px system-ui,sans-serif;padding:14px 28px;border-radius:999px;border:0;background:#ff9a1f;color:#1d1103;cursor:pointer}
+#enter[disabled]{background:#3a4650;color:#9aa7ad;cursor:default}
+#msg{font-size:14px;line-height:1.4;background:rgba(16,22,28,.9);border:1px solid #2a3640;padding:6px 12px;border-radius:8px;max-width:640px;text-align:center}
+#msg:empty{display:none}
+#err{position:fixed;top:8px;left:8px;right:8px;max-height:40%;overflow:auto;background:rgba(80,12,12,.92);color:#ffd8d4;font:13px/1.4 ui-monospace,monospace;padding:8px 12px;border-radius:8px;white-space:pre-wrap}
+#err:empty{display:none}
+#debug{position:fixed;top:8px;right:8px;background:rgba(16,22,28,.88);padding:8px 12px;border-radius:8px;font:12px/1.35 ui-monospace,monospace;max-width:46%}
+#debug pre{margin:6px 0 0;white-space:pre}
+</style>
+</head>
+<body>
+<div id="ui"><button id="enter" disabled>Chargement…</button><div id="msg"></div></div>
+<div id="err"></div>
+<div id="debug" hidden><b id="fps">… i/s</b><pre></pre></div>
+<script>
+// Panneau d'erreurs : toutes les erreurs sont gardées et affichées (écran ici, casque via vr-base.js).
+window.__erreurs = [];
+function __err(t){ window.__erreurs.push(t); var e=document.getElementById('err'); if(e) e.textContent = window.__erreurs.slice(-6).join('\n'); }
+window.addEventListener('error', function(e){ __err((e.message||'Erreur') + (e.filename ? ' — ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+window.addEventListener('unhandledrejection', function(e){ __err('Promesse rejetée : ' + (e.reason && e.reason.message || e.reason)); });
+setTimeout(function(){ if(!window.__cabOK){ document.getElementById('enter').textContent='Échec du chargement'; document.getElementById('msg').textContent='La bibliothèque 3D ne s’est pas chargée. Rechargez la page.'; } }, 8000);
+</script>
+<!-- Tous les fichiers viennent du dépôt (aucun CDN) : prêt pour le hors ligne. -->
+<script type="module" src="./js/scene-cabine.js"></script>
+</body>
+</html>
