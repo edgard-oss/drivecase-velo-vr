@@ -1,3 +1,12 @@
+# Démonstrations VR Drivecase (Pico G3)
+
+| Démonstration | Dossier | Adresse GitHub Pages |
+|---|---|---|
+| Mon vélo est-il prêt ? | racine | `https://edgard-oss.github.io/drivecase-velo-vr/` |
+| Le voyez-vous ? | `voyez-vous/` | `https://edgard-oss.github.io/drivecase-velo-vr/voyez-vous/` |
+
+« Le voyez-vous ? » : de nuit, au volant, repérer un cycliste au laser, l'équiper, comparer. Trame de note : `voyez-vous/NOTE.md`.
+
 # Mon vélo est-il prêt ? — démonstration VR (Pico G3)
 
 Démonstration de faisabilité. Un vélo à l'échelle 1, trois gestes de contrôle à la télécommande : serrer un frein, presser un pneu, allumer le feu avant.
