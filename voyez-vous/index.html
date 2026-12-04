@@ -227,7 +227,10 @@ function updateRetro() {
   return best;
 }
 // visibilité estimée : refuse une visée « au hasard » sur une zone encore noire (garde-fou du prototype)
-function visibility() { let s = updateRetro(); const gap = carZ - bikeZ; if (eq.feuAr) s = 1; if (gap < 34) s = Math.max(s, eq.gilet ? 1 : .6); if (eq.gilet && gap < 60) s = Math.max(s, .5); return s; }
+// Seuils calés sur l'image rendue (mesure du 04/12/2026) : éclairé par les phares, le cycliste sans équipement
+// se détache sur la route jusqu'à 60-65 m ; au-delà, il se fond dans le noir. Le gilet clair reste visible plus loin.
+const SILHOUETTE = 65, SILHOUETTE_GILET = 90;
+function visibility() { let s = updateRetro(); const gap = carZ - bikeZ; if (eq.feuAr) s = 1; if (gap < SILHOUETTE) s = Math.max(s, .6); if (eq.gilet && gap < SILHOUETTE_GILET) s = Math.max(s, .5); return s; }
 
 /* ================= Panneaux 3D ================= */
 const FD = '"Barlow Condensed","Arial Narrow",Arial,sans-serif', FB = '"Atkinson Hyperlegible",system-ui,"Segoe UI",Roboto,sans-serif';
@@ -597,6 +600,7 @@ Promise.race([
 
 // accès pour les tests automatiques
 window.__vv = {THREE, camera, car, cards, state: () => ({phase, carZ, bikeZ, latX, runs: runs.length, fade: fade.v}),
+  probe: (gap, show, gilet) => { phase = 'probe'; hideMain(); dropCard(hintCard); hintCard = null; carZ = 0; bikeZ = -gap; latX = 2.4; oncZ = -900; eq.gilet = !!gilet; applyEquip(); cyc.visible = show; },
   aimAt: () => { const p = new THREE.Vector3(latX, .95, bikeZ); return p; }};
 </script>
 </body>

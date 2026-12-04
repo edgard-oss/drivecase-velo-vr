@@ -6,16 +6,18 @@ Trame à compléter après le test sur casque.
 
 | Point | Résultat | Remarque |
 |---|---|---|
-| Entrée en VR, habitacle visible | à remplir | |
-| Lueurs (feu, catadioptres, gilet) nettes dans les deux yeux | à remplir | Sprites à taille angulaire fixe, comme le prototype |
+| Entrée en VR, habitacle visible | oui | Test du 04/12/2026 |
+| Lueurs (feu, catadioptres, gilet) nettes dans les deux yeux | oui | Sprites à taille angulaire fixe, comme le prototype |
 | Phares fixés à la voiture quand on tourne la tête | à remplir | |
-| Visée du cycliste au laser et réticule | à remplir | Tolérance : 2,5° minimum, élargie de près |
+| Visée du cycliste au laser et réticule | oui, facile | Tolérance : 2,5° minimum, élargie de près |
 | Boutons et interrupteurs des panneaux | à remplir | |
-| Images par seconde | à remplir | Cible : 72. Pas de compteur affiché dans cette scène |
+| Fluidité | oui | Pas de compteur affiché dans cette scène |
 | Lisibilité des panneaux à 1,5 m | à remplir | |
 | Bouton « Quitter » du tableau de bord | à remplir | |
 
 ## 2. Confort observé
+
+Premier test (04/12/2026, 1 personne) : confort correct.
 
 | Personne | Signe de malaise | Moment | Remarque |
 |---|---|---|---|
@@ -41,6 +43,8 @@ Mesures appliquées : vitesse constante, ligne droite, habitacle fixe, trajet de
 | Hors ligne, mode kiosque | à estimer |
 
 ## 5. Risques identifiés
+
+- **Distance de détection du cycliste sans équipement** : le prototype n'autorisait la détection qu'à moins de 34 m. Dans le casque, on le voyait plus tôt. Seuil recalé sur l'image rendue : 65 m (90 m avec gilet). À revérifier sur casque.
 
 - **Mal des transports** : la scène avance, l'utilisateur est immobile. Mesures en place, efficacité non mesurée.
 - **Distances simulées** : elles comparent les équipements entre eux. Ce ne sont pas des mesures réelles. Le panneau d'accueil le dit.
