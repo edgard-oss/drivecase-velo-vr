@@ -1,0 +1,133 @@
+{
+  "titre": "Prendre la route en soirée",
+  "version": "maquette scènes 1 à 3 — 07/12/2026",
+  "source": "scenario-serious-game.md, scènes 1 à 3 (emojis retirés)",
+
+  "interface": {
+    "accueil_surtitre": "Maquette · scènes 1 à 3",
+    "accueil_titre": "Prendre la route en soirée",
+    "accueil_consigne_vr": "Lis les messages sur ton téléphone. Pour répondre, vise une réponse avec la télécommande et appuie sur la gâchette.",
+    "accueil_consigne_main": "Lis les messages sur ton téléphone, dans ta main. Pour répondre, regarde une réponse et appuie sur la gâchette.",
+    "accueil_consigne_ecran": "Fais glisser la souris pour regarder autour de toi. Clique sur une réponse pour la choisir.",
+    "accueil_bouton": "Commencer",
+    "aide_ecran": "Glisser la souris : regarder autour de soi · Clic : choisir une réponse · Molette : zoom · D : débogage",
+    "moi": "Moi",
+    "en_train_d_ecrire": "{de} est en train d’écrire…",
+    "ecran_verrouille": "Nouveau message",
+    "fin_titre": "À suivre",
+    "fin_sous_titre": "Fin de la maquette (scènes 1 à 3).",
+    "fin_marqueurs": "Ce que tu as repéré :",
+    "fin_aucun_marqueur": "Aucun marqueur obtenu.",
+    "fin_bouton": "Recommencer",
+    "quitter": "Quitter",
+    "entrer_vr": "Entrer en VR",
+    "quitter_vr": "Quitter la VR",
+    "vr_indisponible": "VR non disponible",
+    "pas_webxr": "Ce navigateur ne gère pas la VR. Mode ordinateur : fais glisser la souris pour regarder, clique pour répondre.",
+    "pas_https": "La VR exige une adresse en https.",
+    "pas_casque": "Pas de casque détecté. Mode ordinateur : fais glisser la souris pour regarder, clique pour répondre.",
+    "erreur_entree_vr": "Impossible d’entrer en VR : ",
+    "erreur_titre": "Erreur"
+  },
+
+  "marqueurs_libelles": {
+    "sam_identifie": "Tu as fait le lien : Bastien était le conducteur désigné (SAM).",
+    "sante_bastien": "Tu as d’abord vérifié l’état de santé de Bastien."
+  },
+
+  "depart": "s1_contexte",
+
+  "scenes": [
+    {
+      "id": "s1_contexte",
+      "decor": { "horloge": "04:00", "pluie": 1, "neons": 1, "musique": 0.15, "chaises_retournees": 2, "transition": 2 },
+      "intro": [
+        "La fin de soirée approche…",
+        "La musique baisse, les lumières se rallument.",
+        "Il est 4 h du matin. Dehors, il pleut.",
+        "Tu es avec ton amie Alicia.",
+        "Ton téléphone vibre : un message de Charles, qui est avec Bastien."
+      ],
+      "suivante": "s2_contact"
+    },
+    {
+      "id": "s2_contact",
+      "decor": { "horloge": "04:02", "pluie": 1, "neons": 1, "musique": 0.15, "chaises_retournees": 3 },
+      "notification": true,
+      "messages": [
+        { "de": "Charles", "heure": "04:02", "texte": "Vous êtes où ?" },
+        { "de": "Charles", "texte": "On est allé marcher. Bastien est pas bien… On se rejoint ?" }
+      ],
+      "choix": [
+        {
+          "id": "A",
+          "texte": "On est encore au bar avec Alicia. Vous êtes loin ?",
+          "reponses": [{ "de": "Charles", "texte": "On est à 20 min à pied de vous je pense." }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": [],
+          "suivante": "s3_probleme"
+        },
+        {
+          "id": "B",
+          "texte": "Qu’est-ce qu’il a Bastien ?",
+          "reponses": [{ "de": "Charles", "texte": "Il a trop bu, il vient de vomir…" }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": [],
+          "suivante": "s3_probleme"
+        },
+        {
+          "id": "C",
+          "texte": "On allait justement vous appeler. On rentre ?",
+          "reponses": [{ "de": "Charles", "texte": "Ouais mais on a un petit problème avec Bastien." }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": [],
+          "suivante": "s3_probleme"
+        }
+      ]
+    },
+    {
+      "id": "s3_probleme",
+      "decor": { "horloge": "04:08", "pluie": 2.5, "neons": 1, "musique": 0.15, "chaises_retournees": 3 },
+      "notification": true,
+      "messages": [
+        { "de": "Charles", "heure": "04:08", "texte": "Il a vomi y’a 5 min." },
+        { "de": "Charles", "texte": "Il arrête pas de me dire qu’il a froid et qu’il veut rentrer." },
+        { "de": "Charles", "texte": "En plus il pleut de fou." }
+      ],
+      "choix": [
+        {
+          "id": "A",
+          "texte": "Attends, mais c’était pas lui qui devait faire SAM ce soir ?",
+          "reponses": [{ "de": "Charles", "texte": "Si… Il devait pas boire à la base. Il s’est laissé entraîner." }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": ["sam_identifie"],
+          "suivante": "fin"
+        },
+        {
+          "id": "B",
+          "texte": "Il est conscient ? Il arrive à te parler normalement ?",
+          "reponses": [{ "de": "Charles", "texte": "Oui, il me parle normalement et il respire normalement. Je reste avec lui." }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": ["sante_bastien"],
+          "suivante": "fin"
+        },
+        {
+          "id": "C",
+          "texte": "Dites-lui de se motiver, on va bientôt rentrer.",
+          "reponses": [{ "de": "Charles", "texte": "Je crois qu’il est vraiment pas bien. C’est pas juste un coup de fatigue." }],
+          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "marqueurs": [],
+          "suivante": "fin"
+        }
+      ],
+      "apres_choix": [
+        { "de": "Charles", "texte": "Et le pire, c’est que c’était lui qui devait conduire ce soir.", "si_pas": "sam_identifie" }
+      ]
+    },
+    {
+      "id": "fin",
+      "decor": { "noir": 0.85, "musique": 0, "pluie": 0.6 },
+      "fin": true
+    }
+  ]
+}

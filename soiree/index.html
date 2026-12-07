@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prendre la route en soirée — VR</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05070c;color:#f2f4f7;font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+canvas{display:block;touch-action:none}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#enter{pointer-events:auto;font:700 20px system-ui,sans-serif;padding:14px 28px;border-radius:999px;border:0;background:#4c8dff;color:#fff;cursor:pointer}
+#enter[disabled]{background:#2c3440;color:#9aa3ae;cursor:default}
+#msg,#aide{font-size:14px;line-height:1.4;background:rgba(14,18,26,.88);border:1px solid #334052;padding:6px 12px;border-radius:8px;max-width:680px;text-align:center}
+#aide{color:#a7b0bd;font-size:13px}
+#msg:empty,#aide:empty{display:none}
+#err{position:fixed;top:8px;left:8px;right:8px;max-height:40%;overflow:auto;background:rgba(80,12,12,.92);color:#ffd8d4;font:13px/1.4 ui-monospace,monospace;padding:8px 12px;border-radius:8px;white-space:pre-wrap}
+#err:empty{display:none}
+#debug{position:fixed;top:8px;right:8px;background:rgba(14,18,26,.9);padding:8px 12px;border-radius:8px;font:12px/1.4 ui-monospace,monospace;max-width:60%}
+#debug pre{margin:0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div id="ui"><button id="enter" disabled>Chargement…</button><div id="msg"></div><div id="aide"></div></div>
+<div id="err"></div>
+<div id="debug" hidden><pre></pre></div>
+<script>
+// Panneau d'erreurs : les erreurs sont gardées et affichées (écran ici, casque via main.js).
+window.__erreurs = window.__erreurs || [];
+window.__err = function(){ var e=document.getElementById('err'); if(e) e.textContent = window.__erreurs.slice(-6).join('\n'); };
+window.addEventListener('error', function(e){ window.__erreurs.push((e.message||'Erreur') + (e.filename ? ' — ' + e.filename.split('/').pop() + ':' + e.lineno : '')); window.__err(); });
+window.addEventListener('unhandledrejection', function(e){ window.__erreurs.push('Promesse rejetée : ' + (e.reason && e.reason.message || e.reason)); window.__err(); });
+setTimeout(function(){ if(!window.__soireeOK){ document.getElementById('enter').textContent='Échec du chargement'; document.getElementById('msg').textContent='La page ne s’est pas chargée. Rechargez la page.'; } }, 10000);
+</script>
+<!-- three.js r160 vient du dépôt (vendor/), comme les trois autres démonstrations testées sur le Pico G3 : aucun CDN. -->
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
