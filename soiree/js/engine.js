@@ -4,7 +4,9 @@
 // Règles (brief § 7) :
 // - chaque choix peut ajouter des points (securite, solidarite, anticipation) et des marqueurs ;
 // - un choix peut porter « plafond_securite » : la note de sécurité ne dépasse jamais ce plafond ;
-// - un message peut porter une condition : « si » (marqueur présent) ou « si_pas » (marqueur absent) ;
+// - un message ou une ligne d'introduction peut porter une condition : « si » (marqueur présent) ou « si_pas » (marqueur absent) ;
+// - une scène « enchainer » suit la précédente sans fondu ni changement de décor (même conversation) ;
+// - une scène « conversation » ouvre un nouveau fil sur le téléphone (ex. conversation de groupe) ;
 // - scores et marqueurs restent invisibles pendant l'expérience (panneau de débogage : touche D).
 
 export const AXES = ['securite', 'solidarite', 'anticipation'];
@@ -44,7 +46,7 @@ export function creerMoteur(scenario) {
   }
 
   // Lecture complète. « mise » fournit la mise en scène (promesses) :
-  //   decor(decor, premiere)  intro(lignes)  notification(scene)  message(msg, {envoye})
+  //   decor(decor, premiere)  intro(lignes)  conversation(conv)  notification(scene)  message(msg, {envoye})
   //   choix(liste) → choix retenu   fondu(fn)   fin(resume)
   let jeton = 0;
   async function jouer(mise, depart) {
@@ -54,13 +56,19 @@ export function creerMoteur(scenario) {
       const scene = scenes.get(id);
       if (!scene) throw new Error('Scène introuvable dans scenario.json : ' + id);
       const changer = () => { etat.scene = scene.id; notifier(); return mise.decor(scene.decor || {}, premiere); };
-      if (premiere) await changer(); else await mise.fondu(changer);
+      if (premiere) await changer();
+      else if (scene.enchainer) { etat.scene = scene.id; notifier(); }
+      else await mise.fondu(changer);
       premiere = false;
       if (!vivant()) return;
 
       if (scene.fin) { await mise.fin(resume()); return; }
-      if (scene.intro) await mise.intro(scene.intro);
+      if (scene.intro) {
+        const lignes = scene.intro.map(l => typeof l === 'string' ? {texte: l} : l).filter(conditionOK).map(l => l.texte);
+        if (lignes.length) await mise.intro(lignes);
+      }
       if (!vivant()) return;
+      if (scene.conversation) await mise.conversation(scene.conversation);
       if (scene.notification) await mise.notification(scene);
       for (const m of (scene.messages || []).filter(conditionOK)) { if (!vivant()) return; await mise.message(m, {envoye: false}); }
 
@@ -82,7 +90,8 @@ export function creerMoteur(scenario) {
 
   function resume() {
     const libelles = scenario.marqueurs_libelles || {};
-    return {marqueurs: [...etat.marqueurs].map(m => libelles[m] || m), scores: scores(), historique: [...etat.historique]};
+    // Seuls les marqueurs qui ont un libellé sont montrés ; les autres servent aux embranchements.
+    return {marqueurs: [...etat.marqueurs].filter(m => libelles[m]).map(m => libelles[m]), scores: scores(), historique: [...etat.historique]};
   }
 
   return {etat, scenes, jouer, arreter, reinitialiser, scores, resume, conditionOK, surChangement: f => ecouteurs.add(f)};

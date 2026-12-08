@@ -19,7 +19,8 @@ const F = {
 const LH = 56, PADB = 24, BULLE_MAX = W * .82, MARGE = 18;
 const HAUT = 150;                   // barre d'état + en-tête
 
-export function creerTelephone({texte, taille = 1}) {
+export function creerTelephone({texte, taille = 1, contact = 'Charles'}) {
+  const contactInitial = contact;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -36,7 +37,7 @@ export function creerTelephone({texte, taille = 1}) {
   /* État */
   const e = {
     mode: 'eteint',          // eteint | notif | conversation
-    heure: '04:00', contact: 'Charles',
+    heure: '04:00', contact, groupe: false,
     fils: [],                // {envoye, de, heure, texte}
     saisie: null,            // nom de la personne qui écrit, ou null
     choix: null,             // [{id, texte}]
@@ -111,8 +112,12 @@ export function creerTelephone({texte, taille = 1}) {
     }
     // en-tête (par-dessus le fil qui défile)
     g.fillStyle = COUL.barre; g.fillRect(0, 0, W, HAUT); barreEtat();
-    g.fillStyle = '#5b6b85'; g.beginPath(); g.arc(68, 104, 30, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.font = '700 32px ' + POLICE; g.textAlign = 'center'; g.fillText(e.contact[0] || '?', 68, 116); g.textAlign = 'left';
+    if (e.groupe) { // avatar de groupe : trois pastilles
+      [[56, 96, '#5b6b85'], [80, 96, '#8a5b85'], [68, 116, '#5b857a']].forEach(([x, y, c]) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); g.strokeStyle = COUL.barre; g.lineWidth = 3; g.stroke(); });
+    } else {
+      g.fillStyle = '#5b6b85'; g.beginPath(); g.arc(68, 104, 30, 0, 7); g.fill();
+      g.fillStyle = '#fff'; g.font = '700 32px ' + POLICE; g.textAlign = 'center'; g.fillText(e.contact[0] || '?', 68, 116); g.textAlign = 'left';
+    }
     g.fillStyle = COUL.ink; g.font = F.titre; g.fillText(fr(e.contact), 114, 118);
     g.fillStyle = COUL.ligne; g.fillRect(0, HAUT - 2, W, 2);
     // choix
@@ -185,7 +190,9 @@ export function creerTelephone({texte, taille = 1}) {
     ecrit(de) { e.saisie = de; e.sale = true; },
     ajouter(m) { e.fils.push(m); e.saisie = null; e.sale = true; },
     proposer(liste) { return new Promise(res => { e.choix = liste; e.survol = -1; e.resoudre = res; e.sale = true; }); },
-    reinitialiser() { Object.assign(e, {mode: 'eteint', fils: [], saisie: null, choix: null, survol: -1, resoudre: null, sale: true}); },
+    // Nouveau fil (ex. conversation de groupe) : l'écran repasse par la notification.
+    nouvelleConversation(titre, groupe) { Object.assign(e, {contact: titre, groupe, fils: [], saisie: null, choix: null, survol: -1, mode: 'notif', sale: true}); },
+    reinitialiser() { Object.assign(e, {mode: 'eteint', contact: contactInitial, groupe: false, fils: [], saisie: null, choix: null, survol: -1, resoudre: null, sale: true}); },
     maj(dt) {
       e.t += dt;
       if (e.saisie) e.sale = e.sale || Math.floor(e.t * 15) !== Math.floor((e.t - dt) * 15); // anime les points ~15 i/s

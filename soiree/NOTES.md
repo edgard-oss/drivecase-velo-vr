@@ -1,6 +1,8 @@
-# Notes — maquette VR « Prendre la route en soirée » (scènes 1 à 3)
+# Notes — maquette VR « Prendre la route en soirée » (chapitre 1)
 
-Brief : version 1 du 07/12/2026. Statut : maquette exploratoire, hors projet « pack prévention vélo ».
+Brief : version 1 du 07/12/2026 (scènes 1 à 3). Statut : maquette exploratoire, hors projet « pack prévention vélo ».
+
+**Extension du 08/12/2026** : scènes 4 et 5 et transition vers le chapitre 2, reprises de `scenario-serious-game.md`. Le brief excluait ces scènes ; elles ont été ajoutées à la demande du chef de produit.
 
 ## Fichiers
 
@@ -24,7 +26,7 @@ Brief : version 1 du 07/12/2026. Statut : maquette exploratoire, hors projet « 
 | `?phone=main` | option B : le téléphone suit la télécommande |
 | `?taille=1.3` | agrandit le téléphone (0,7 à 2 ; défaut 1) |
 | `?debug=1` | images par seconde dans le casque ; regards, choix et durée sur l'écran « À suivre » |
-| `?scene=s3_probleme` | démarre à une scène donnée |
+| `?scene=s4_rassemblement` | démarre à une scène donnée (`s1_contexte`, `s2_contact`, `s3_probleme`, `s4_rassemblement`, `t_groupe`) |
 | `?vitesse=4` | accélère les délais (test hors casque uniquement) |
 
 Mode ordinateur : glisser la souris pour regarder, clic pour choisir, molette pour zoomer, touche D pour le débogage.
@@ -59,6 +61,30 @@ Vérifié hors casque (Chromium sans casque, 07/12/2026) :
 
 ## 2. Choix faits et écarts au brief
 
+### Extension du 08/12/2026 (scènes 4, 5, transition)
+
+Vérifié hors casque : branche D avec sous-choix (taxi), branche B ; conversation de groupe ; écran « À suivre ». Aucune erreur. Points obtenus conformes au barème de la source (B : 2, 2, 1 ; D : 1, 2, 2).
+
+| Élément | Source | Ajout de la maquette |
+|---|---|---|
+| Scène 4 : messages, 4 choix, barème | oui, repris tel quel | — |
+| Scène 5 : réponses des branches A, B, C, D | oui | — |
+| Sous-choix de la branche D (famille, amis, taxi) | oui | Points à 0 (non définis). Aucune réponse de Charles (aucune dans la source) |
+| Conversation de groupe « Les 4 fantastiques » | oui | Avatar de groupe dessiné |
+| Heure 04:30 sur l'horloge à la transition | non | **Hypothèse** : environ 20 min de trajet |
+| Texte 3D de transition (« Un peu plus tard », lieu selon la branche) | non | **Brouillon** à valider |
+| Scène 4 sans fondu (même conversation que la scène 3) | — | Choix de mise en scène |
+
+Marqueurs : `rassemblement_bar`, `rassemblement_abri`, `rassemblement_mi_chemin`, `retour_anticipe`, `retour_famille`, `retour_amis`, `retour_taxi`. Seul `retour_anticipe` a un libellé et s'affiche à la fin. Les autres servent aux embranchements des chapitres suivants.
+
+Limites connues :
+- **Un seul décor.** Après les branches B et C, le groupe est censé être dehors (boulangerie, pharmacie), mais le joueur reste dans le bar.
+- **Conversation de groupe entre personnes réunies.** Hérité du format chatbot. Dans le casque, Alicia est assise en face du joueur et lui écrit par SMS. À trancher pour le chapitre 2 : dialogue « en présence » ou maintien des SMS.
+- **Branche D** : la source dit « les quatre amis sont réunis, sauf si une solution de retour sûre a déjà été trouvée ». Comme aucune solution n'est confirmée dans la maquette, la branche D rejoint aussi le groupe.
+- **4 choix** en scène 4 : la zone des choix occupe plus de la moitié de l'écran du téléphone. Lisibilité à vérifier dans le casque.
+
+### Scènes 1 à 3 (07/12/2026)
+
 - **three.js local, sans CDN.** Le brief demande un import par importmap depuis un CDN. La maquette reprend le fichier `vendor/` des trois démonstrations, déjà testé sur le Pico G3. Raisons : version connue, aucune dépendance réseau, prêt pour le hors ligne.
 - **Dossier `soiree/` dans le dépôt des démonstrations vélo.** Le compte de publication reste à trancher (§ 11.2). Pour déplacer la maquette : copier `soiree/` et `vendor/`, puis corriger le chemin `../../vendor/` dans les fichiers `js/`.
 - **Option B et laser.** Avec une seule télécommande, le laser part de la main qui tient le téléphone : impossible de viser l'écran. En option B, on choisit donc en **regardant** la réponse (réticule au centre de la vue), puis on appuie sur la gâchette. À valider au test.
@@ -72,6 +98,7 @@ Vérifié hors casque (Chromium sans casque, 07/12/2026) :
 ## 3. Temps passé
 
 - Développement (session Claude du 07/12/2026) : étapes 1 à 6 du brief codées en une passe, environ une demi-journée, hors test sur casque.
+- Extension scènes 4, 5 et transition (session Claude du 08/12/2026) : environ 1 h.
 - Tests sur casque et corrections : à remplir.
 
 ## 4. Risques et points ouverts

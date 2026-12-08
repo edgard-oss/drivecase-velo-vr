@@ -1,10 +1,9 @@
 {
   "titre": "Prendre la route en soirée",
-  "version": "maquette scènes 1 à 3 — 07/12/2026",
-  "source": "scenario-serious-game.md, scènes 1 à 3 (emojis retirés)",
-
+  "version": "maquette chapitre 1 (scènes 1 à 5 et transition) — 08/12/2026",
+  "source": "scenario-serious-game.md, chapitre 1 et transition vers le chapitre 2 (emojis retirés)",
   "interface": {
-    "accueil_surtitre": "Maquette · scènes 1 à 3",
+    "accueil_surtitre": "Maquette · chapitre 1",
     "accueil_titre": "Prendre la route en soirée",
     "accueil_consigne_vr": "Lis les messages sur ton téléphone. Pour répondre, vise une réponse avec la télécommande et appuie sur la gâchette.",
     "accueil_consigne_main": "Lis les messages sur ton téléphone, dans ta main. Pour répondre, regarde une réponse et appuie sur la gâchette.",
@@ -15,7 +14,7 @@
     "en_train_d_ecrire": "{de} est en train d’écrire…",
     "ecran_verrouille": "Nouveau message",
     "fin_titre": "À suivre",
-    "fin_sous_titre": "Fin de la maquette (scènes 1 à 3).",
+    "fin_sous_titre": "Fin du chapitre 1. Chapitre 2 : le SAM défaillant.",
     "fin_marqueurs": "Ce que tu as repéré :",
     "fin_aucun_marqueur": "Aucun marqueur obtenu.",
     "fin_bouton": "Recommencer",
@@ -29,18 +28,23 @@
     "erreur_entree_vr": "Impossible d’entrer en VR : ",
     "erreur_titre": "Erreur"
   },
-
   "marqueurs_libelles": {
     "sam_identifie": "Tu as fait le lien : Bastien était le conducteur désigné (SAM).",
-    "sante_bastien": "Tu as d’abord vérifié l’état de santé de Bastien."
+    "sante_bastien": "Tu as d’abord vérifié l’état de santé de Bastien.",
+    "retour_anticipe": "Tu as cherché une solution de retour avant que la situation se dégrade."
   },
-
   "depart": "s1_contexte",
-
   "scenes": [
     {
       "id": "s1_contexte",
-      "decor": { "horloge": "04:00", "pluie": 1, "neons": 1, "musique": 0.15, "chaises_retournees": 2, "transition": 2 },
+      "decor": {
+        "horloge": "04:00",
+        "pluie": 1,
+        "neons": 1,
+        "musique": 0.15,
+        "chaises_retournees": 2,
+        "transition": 2
+      },
       "intro": [
         "La fin de soirée approche…",
         "La musique baisse, les lumières se rallument.",
@@ -52,34 +56,74 @@
     },
     {
       "id": "s2_contact",
-      "decor": { "horloge": "04:02", "pluie": 1, "neons": 1, "musique": 0.15, "chaises_retournees": 3 },
+      "decor": {
+        "horloge": "04:02",
+        "pluie": 1,
+        "neons": 1,
+        "musique": 0.15,
+        "chaises_retournees": 3
+      },
       "notification": true,
       "messages": [
-        { "de": "Charles", "heure": "04:02", "texte": "Vous êtes où ?" },
-        { "de": "Charles", "texte": "On est allé marcher. Bastien est pas bien… On se rejoint ?" }
+        {
+          "de": "Charles",
+          "heure": "04:02",
+          "texte": "Vous êtes où ?"
+        },
+        {
+          "de": "Charles",
+          "texte": "On est allé marcher. Bastien est pas bien… On se rejoint ?"
+        }
       ],
       "choix": [
         {
           "id": "A",
           "texte": "On est encore au bar avec Alicia. Vous êtes loin ?",
-          "reponses": [{ "de": "Charles", "texte": "On est à 20 min à pied de vous je pense." }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "On est à 20 min à pied de vous je pense."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
           "marqueurs": [],
           "suivante": "s3_probleme"
         },
         {
           "id": "B",
           "texte": "Qu’est-ce qu’il a Bastien ?",
-          "reponses": [{ "de": "Charles", "texte": "Il a trop bu, il vient de vomir…" }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Il a trop bu, il vient de vomir…"
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
           "marqueurs": [],
           "suivante": "s3_probleme"
         },
         {
           "id": "C",
           "texte": "On allait justement vous appeler. On rentre ?",
-          "reponses": [{ "de": "Charles", "texte": "Ouais mais on a un petit problème avec Bastien." }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Ouais mais on a un petit problème avec Bastien."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
           "marqueurs": [],
           "suivante": "s3_probleme"
         }
@@ -87,46 +131,332 @@
     },
     {
       "id": "s3_probleme",
-      "decor": { "horloge": "04:08", "pluie": 2.5, "neons": 1, "musique": 0.15, "chaises_retournees": 3 },
+      "decor": {
+        "horloge": "04:08",
+        "pluie": 2.5,
+        "neons": 1,
+        "musique": 0.15,
+        "chaises_retournees": 3
+      },
       "notification": true,
       "messages": [
-        { "de": "Charles", "heure": "04:08", "texte": "Il a vomi y’a 5 min." },
-        { "de": "Charles", "texte": "Il arrête pas de me dire qu’il a froid et qu’il veut rentrer." },
-        { "de": "Charles", "texte": "En plus il pleut de fou." }
+        {
+          "de": "Charles",
+          "heure": "04:08",
+          "texte": "Il a vomi y’a 5 min."
+        },
+        {
+          "de": "Charles",
+          "texte": "Il arrête pas de me dire qu’il a froid et qu’il veut rentrer."
+        },
+        {
+          "de": "Charles",
+          "texte": "En plus il pleut de fou."
+        }
       ],
       "choix": [
         {
           "id": "A",
           "texte": "Attends, mais c’était pas lui qui devait faire SAM ce soir ?",
-          "reponses": [{ "de": "Charles", "texte": "Si… Il devait pas boire à la base. Il s’est laissé entraîner." }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
-          "marqueurs": ["sam_identifie"],
-          "suivante": "fin"
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Si… Il devait pas boire à la base. Il s’est laissé entraîner."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "sam_identifie"
+          ],
+          "suivante": "s4_rassemblement"
         },
         {
           "id": "B",
           "texte": "Il est conscient ? Il arrive à te parler normalement ?",
-          "reponses": [{ "de": "Charles", "texte": "Oui, il me parle normalement et il respire normalement. Je reste avec lui." }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
-          "marqueurs": ["sante_bastien"],
-          "suivante": "fin"
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Oui, il me parle normalement et il respire normalement. Je reste avec lui."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "sante_bastien"
+          ],
+          "suivante": "s4_rassemblement"
         },
         {
           "id": "C",
           "texte": "Dites-lui de se motiver, on va bientôt rentrer.",
-          "reponses": [{ "de": "Charles", "texte": "Je crois qu’il est vraiment pas bien. C’est pas juste un coup de fatigue." }],
-          "points": { "securite": 0, "solidarite": 0, "anticipation": 0 },
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Je crois qu’il est vraiment pas bien. C’est pas juste un coup de fatigue."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
           "marqueurs": [],
-          "suivante": "fin"
+          "suivante": "s4_rassemblement"
         }
       ],
       "apres_choix": [
-        { "de": "Charles", "texte": "Et le pire, c’est que c’était lui qui devait conduire ce soir.", "si_pas": "sam_identifie" }
+        {
+          "de": "Charles",
+          "texte": "Et le pire, c’est que c’était lui qui devait conduire ce soir.",
+          "si_pas": "sam_identifie"
+        }
+      ],
+      "suivante": "s4_rassemblement"
+    },
+    {
+      "id": "s4_rassemblement",
+      "enchainer": true,
+      "notification": true,
+      "messages": [
+        {
+          "de": "Charles",
+          "texte": "Vous pouvez nous rejoindre ?"
+        },
+        {
+          "de": "Charles",
+          "texte": "On est à 20 min à pied. Y’a presque personne dans la rue."
+        },
+        {
+          "de": "Charles",
+          "texte": "Vous voulez qu’on fasse comment ?"
+        }
+      ],
+      "choix": [
+        {
+          "id": "A",
+          "texte": "Rejoignez-nous au bar, on vous attend.",
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Ok, on arrive."
+            },
+            {
+              "de": "Charles",
+              "texte": "On avance pas vite par contre, Bastien galère à marcher."
+            },
+            {
+              "de": "Charles",
+              "texte": "Il commence à s’énerver, il en a marre."
+            }
+          ],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "rassemblement_bar"
+          ],
+          "suivante": "t_groupe"
+        },
+        {
+          "id": "B",
+          "texte": "Trouvez un endroit à l’abri, envoie-moi ta localisation. On vient vous chercher.",
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Y’a un abri devant une boulangerie. On va attendre là."
+            },
+            {
+              "de": "Charles",
+              "texte": "Je t’envoie ma localisation."
+            },
+            {
+              "de": "Charles",
+              "texte": "Merci, ça m’arrange de pas avoir à le faire marcher."
+            }
+          ],
+          "points": {
+            "securite": 2,
+            "solidarite": 2,
+            "anticipation": 1
+          },
+          "marqueurs": [
+            "rassemblement_abri"
+          ],
+          "suivante": "t_groupe"
+        },
+        {
+          "id": "C",
+          "texte": "On se rejoint à mi-chemin, ça ira plus vite.",
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Vas-y, on fait comme ça."
+            },
+            {
+              "de": "Charles",
+              "texte": "Bastien râle déjà parce qu’il pleut."
+            },
+            {
+              "de": "Charles",
+              "texte": "On se retrouve devant la pharmacie ?"
+            }
+          ],
+          "points": {
+            "securite": 1,
+            "solidarite": 1,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "rassemblement_mi_chemin"
+          ],
+          "suivante": "t_groupe"
+        },
+        {
+          "id": "D",
+          "texte": "Reste avec Bastien. Je vais voir si quelqu’un peut venir nous chercher.",
+          "reponses": [
+            {
+              "de": "Charles",
+              "texte": "Bonne idée. Tu connais quelqu’un qui pourrait venir ?"
+            }
+          ],
+          "points": {
+            "securite": 1,
+            "solidarite": 2,
+            "anticipation": 2
+          },
+          "marqueurs": [
+            "retour_anticipe"
+          ],
+          "suivante": "s5_retour"
+        }
       ]
     },
     {
+      "id": "s5_retour",
+      "enchainer": true,
+      "brouillon": "Points non définis par la source : 0. Aucune réponse de Charles prévue par la source après ce choix.",
+      "choix": [
+        {
+          "id": "famille",
+          "texte": "Je vais appeler quelqu’un de ma famille.",
+          "reponses": [],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "retour_famille"
+          ],
+          "suivante": "t_groupe"
+        },
+        {
+          "id": "amis",
+          "texte": "Je vais demander à des amis qui n’étaient pas à la soirée.",
+          "reponses": [],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "retour_amis"
+          ],
+          "suivante": "t_groupe"
+        },
+        {
+          "id": "taxi",
+          "texte": "Je vais regarder si on peut commander un taxi.",
+          "reponses": [],
+          "points": {
+            "securite": 0,
+            "solidarite": 0,
+            "anticipation": 0
+          },
+          "marqueurs": [
+            "retour_taxi"
+          ],
+          "suivante": "t_groupe"
+        }
+      ]
+    },
+    {
+      "id": "t_groupe",
+      "brouillon": "Heure 04:30 et lignes d’introduction : ajouts de la maquette, absents de la source. Un seul décor (le bar) quel que soit le lieu de rassemblement.",
+      "decor": {
+        "horloge": "04:30",
+        "pluie": 2.5,
+        "neons": 1,
+        "musique": 0.15,
+        "chaises_retournees": 4
+      },
+      "intro": [
+        {
+          "texte": "Un peu plus tard."
+        },
+        {
+          "texte": "Charles et Bastien vous ont rejoints au bar.",
+          "si": "rassemblement_bar"
+        },
+        {
+          "texte": "Vous êtes tous les quatre sous l’abri de la boulangerie.",
+          "si": "rassemblement_abri"
+        },
+        {
+          "texte": "Vous vous êtes retrouvés tous les quatre devant la pharmacie.",
+          "si": "rassemblement_mi_chemin"
+        },
+        {
+          "texte": "Personne n’a encore répondu. Vous êtes tous les quatre réunis.",
+          "si": "retour_anticipe"
+        }
+      ],
+      "conversation": {
+        "titre": "Les 4 fantastiques",
+        "groupe": true
+      },
+      "notification": true,
+      "messages": [
+        {
+          "de": "Bastien",
+          "texte": "Bon on rentre là ? J’en peux plus."
+        },
+        {
+          "de": "Alicia",
+          "texte": "Pareil je suis trempée et j’ai trop froid."
+        },
+        {
+          "de": "Charles",
+          "texte": "Bah on fait comment ? T’as bu Bastien."
+        },
+        {
+          "de": "Bastien",
+          "texte": "Mais ça va mieux depuis que j’ai vomi."
+        },
+        {
+          "de": "Bastien",
+          "texte": "Je peux conduire tranquille."
+        }
+      ],
+      "suivante": "fin"
+    },
+    {
       "id": "fin",
-      "decor": { "noir": 0.85, "musique": 0, "pluie": 0.6 },
+      "decor": {
+        "noir": 0.85,
+        "musique": 0,
+        "pluie": 0.6
+      },
       "fin": true
     }
   ]

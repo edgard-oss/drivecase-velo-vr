@@ -5,7 +5,7 @@
 | Mon vélo est-il prêt ? | racine | `https://edgard-oss.github.io/drivecase-velo-vr/` |
 | Le voyez-vous ? | `voyez-vous/` | `https://edgard-oss.github.io/drivecase-velo-vr/voyez-vous/` |
 | Dans la cabine | `cabine/` | `https://edgard-oss.github.io/drivecase-velo-vr/cabine/` |
-| Prendre la route en soirée (maquette, scènes 1 à 3) | `soiree/` | `https://edgard-oss.github.io/drivecase-velo-vr/soiree/` |
+| Prendre la route en soirée (maquette, chapitre 1) | `soiree/` | `https://edgard-oss.github.io/drivecase-velo-vr/soiree/` |
 
 « Prendre la route en soirée » : maquette hors projet vélo (thème alcool et SAM). Conversation SMS lue sur un téléphone virtuel, dans un bar à la fermeture. Tous les textes sont dans `soiree/scenario.json`. Détails et paramètres de test : `soiree/NOTES.md`.
 

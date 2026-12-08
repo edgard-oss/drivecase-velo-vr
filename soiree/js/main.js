@@ -110,6 +110,9 @@ async function demarrerPage() {
       await animer(.8, k => c.fixerOpacite(1 - k));
       c.retirer();
     },
+    async conversation(conv) {
+      tel.nouvelleConversation(conv.titre, !!conv.groupe);
+    },
     async notification() {
       tel.vibrer(); son.vibration(); vibrerManette();
       if (tel.etat.mode !== 'conversation') { tel.allumer('notif'); await attendre(1.6); tel.allumer('conversation'); await attendre(.4); }
