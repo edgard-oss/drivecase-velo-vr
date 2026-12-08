@@ -4,6 +4,10 @@
 // Paramètres d'adresse :
 //   ?phone=main       option B : le téléphone suit la télécommande (sélection au regard + gâchette)
 //   ?taille=1.3       agrandit le téléphone (0,7 à 2 ; défaut 1)
+//   ?distance=0.65    distance du téléphone aux yeux dans le casque (m ; défaut 0,65)
+//   ?apercu=casque    mode ordinateur : place le téléphone comme dans le casque
+//   ?angle=20         angle du téléphone sous la ligne du regard dans le casque (degrés ; défaut 20)
+//   ?versMain=0.5     orientation de l'écran : 0 = face aux yeux, 1 = face à la télécommande (défaut 0,5)
 //   ?debug=1          compteur d'images par seconde dans le casque, regards et scores sur l'écran « À suivre »
 //   ?scene=s3_probleme  démarre directement à une scène (test)
 //   ?vitesse=4        accélère les délais de mise en scène (test hors casque seulement)
@@ -19,6 +23,12 @@ import * as son from './audio.js';
 const Q = new URLSearchParams(location.search);
 const MODE_MAIN = Q.get('phone') === 'main';
 const TAILLE = Math.min(2, Math.max(.7, parseFloat(Q.get('taille')) || 1));
+// Option A dans le casque : téléphone à 65 cm, 20° sous le regard, agrandi d'autant (même taille apparente qu'à 45 cm),
+// écran tourné à mi-chemin entre les yeux et la télécommande. Le bas du téléphone reste au-dessus de la table.
+const TEL_DISTANCE = Math.min(1.2, Math.max(.35, parseFloat(Q.get('distance')) || .65));
+const APERCU_CASQUE = Q.get('apercu') === 'casque'; // mode ordinateur : téléphone placé comme dans le casque
+const TEL_ANGLE = Math.min(60, Math.max(10, parseFloat(Q.get('angle')) || 20));
+const TEL_VERS_MAIN = Math.min(1, Math.max(0, Q.has('versMain') ? parseFloat(Q.get('versMain')) : .5));
 const DEBUG = Q.get('debug') === '1';
 const SCENE_DEPART = Q.get('scene') || null;
 const VITESSE = Math.min(10, Math.max(.25, parseFloat(Q.get('vitesse')) || 1)); // test seulement : accélère les délais
@@ -203,7 +213,7 @@ async function demarrerPage() {
       'choix      ' + (moteur.etat.historique.map(h => h.scene + '=' + h.choix).join(', ') || '—'),
       'regards s  ' + resumeRegards(),
       'durée      ' + Math.round(chrono) + ' s',
-      'téléphone  ' + (MODE_MAIN ? 'B (main)' : 'A (devant)') + ' · taille ' + TAILLE,
+      'téléphone  ' + (MODE_MAIN ? 'B (main)' : 'A (devant)') + ' · taille ' + TAILLE + ' · casque : ' + TEL_DISTANCE + ' m, ' + TEL_ANGLE + '°, vers la main ' + TEL_VERS_MAIN,
     ].join('\n');
   }
 
@@ -253,7 +263,7 @@ async function demarrerPage() {
     // Téléphone : option B si une télécommande est là, sinon option A.
     const manette = MODE_MAIN && xrOn() ? entrees.manettePrincipale() : null;
     if (manette) { tel.placerMain(manette.obj); manette.corps.visible = false; tel.orienterVers(camera); }
-    else { tel.placerDevant(rig, xrOn() ? .45 : .34); entrees.manettes.forEach(p => p.corps.visible = true); }
+    else { if (xrOn() || APERCU_CASQUE) tel.placerDevant(rig, TEL_DISTANCE, TEL_ANGLE, TEL_DISTANCE / .45, TEL_VERS_MAIN); else tel.placerDevant(rig, .34); entrees.manettes.forEach(p => p.corps.visible = true); }
     tel.maj(dt);
     entrees.maj();
     majRegards(dt); majDebug(dt); majErreurs();

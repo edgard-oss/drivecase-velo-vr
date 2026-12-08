@@ -250,7 +250,7 @@ export function creerBar(scene) {
   const tableJoueur = table(.42); tableJoueur.position.set(0, 0, -.6); G.add(tableJoueur);
   const verres = new THREE.Group(); G.add(verres);
   const verre = (x, z, h, c) => { const v = cyl(.035, .03, h, 8, lam(c, {transparent: true, opacity: .6}), x, .76 + h / 2, z); verres.add(v); };
-  verre(-.18, -.75, .12, 0xd9e6f0); verre(.2, -.8, .16, 0xe0b04a); verre(.05, -.45, .1, 0xd9e6f0);
+  verre(-.18, -.75, .12, 0xd9e6f0); verre(.2, -.8, .16, 0xe0b04a); verre(.3, -.5, .1, 0xd9e6f0); // décalé : ne doit pas masquer le bas du téléphone
   const chaiseAlicia = chaise(); chaiseAlicia.position.set(0, 0, -1.2); G.add(chaiseAlicia);
   const chaiseJoueur = chaise(); chaiseJoueur.position.set(0, 0, .15); chaiseJoueur.rotation.y = Math.PI; G.add(chaiseJoueur);
   const fille = alicia(); fille.position.set(0, 0, -1.22); G.add(fille);

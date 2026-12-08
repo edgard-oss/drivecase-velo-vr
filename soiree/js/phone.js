@@ -30,6 +30,7 @@ export function creerTelephone({texte, taille = 1, contact = 'Charles'}) {
   const groupe = new THREE.Group(); groupe.name = 'telephone';
   const boitier = new THREE.Mesh(new THREE.BoxGeometry(L + .008 * taille, Hm + .016 * taille, .009 * taille), new THREE.MeshLambertMaterial({color: 0x15171b}));
   boitier.position.z = -.0048 * taille; groupe.add(boitier);
+
   const ecran = new THREE.Mesh(new THREE.PlaneGeometry(L, Hm), new THREE.MeshBasicMaterial({map: tex, toneMapped: false, fog: false}));
   groupe.add(ecran);
   const tremble = new THREE.Group(); tremble.add(groupe); // la vibration agit sur ce groupe
@@ -149,7 +150,12 @@ export function creerTelephone({texte, taille = 1, contact = 'Charles'}) {
     survoler(uv) {
       if (!e.choix) return false;
       const px = uv.x * W, py = (1 - uv.y) * H;
-      const i = e.rects.findIndex(r => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+      let i = e.rects.findIndex(r => px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h);
+      // Tolérance : entre deux boutons ou juste à côté (24 px), on prend le bouton le plus proche.
+      if (i < 0) {
+        let best = 24;
+        e.rects.forEach((r, k) => { const dx = Math.max(r.x - px, 0, px - r.x - r.w), dy = Math.max(r.y - py, 0, py - r.y - r.h), dd = Math.hypot(dx, dy); if (dd < best) { best = dd; i = k; } });
+      }
       if (i !== e.survol) { e.survol = i; e.sale = true; }
       return i >= 0;
     },
@@ -163,16 +169,24 @@ export function creerTelephone({texte, taille = 1, contact = 'Charles'}) {
 
   /* ---------- Placement ---------- */
   const tete = new THREE.Vector3(); let enMain = false;
-  function placerDevant(rig, d = .45) {
-    // 45° sous la ligne du regard, à 45 cm des yeux (plus près en mode ordinateur) ; écran tourné vers les yeux.
+  // Option A : téléphone fixe devant le joueur.
+  // d : distance aux yeux (m) ; angle : degrés sous la ligne du regard ; echelle : agrandissement ;
+  // versMain (0 à 1) : l'écran se tourne en partie vers la télécommande (0 = face aux yeux, 1 = face à la main).
+  // Plus loin, plus grand et un peu tourné vers la main : même taille apparente, mais le laser arrive plus de face.
+  const MAIN_ESTIMEE = new THREE.Vector3(0, -.45, -.3); // position moyenne d'une télécommande 3DoF, par rapport aux yeux
+  const viseeLocale = new THREE.Vector3(), viseeMonde = new THREE.Vector3();
+  function placerDevant(rig, d = .45, angle = 45, echelle = 1, versMain = 0) {
     if (tremble.parent !== rig) rig.add(tremble);
-    const a = 45 * Math.PI / 180;
+    tremble.scale.setScalar(echelle);
+    const a = angle * Math.PI / 180;
     tremble.position.set(0, -Math.sin(a) * d, -Math.cos(a) * d);
-    tremble.rotation.set(-a, 0, 0); enMain = false;
+    viseeLocale.copy(MAIN_ESTIMEE).multiplyScalar(versMain);
+    rig.updateMatrixWorld(); tremble.up.set(0, 1, 0); tremble.lookAt(rig.localToWorld(viseeMonde.copy(viseeLocale)));
+    enMain = false;
   }
   function placerMain(manette) {
     if (tremble.parent !== manette) manette.add(tremble);
-    tremble.position.set(0, .07, -.06); enMain = true;
+    tremble.scale.setScalar(1); tremble.position.set(0, .07, -.06); enMain = true;
   }
 
   return {

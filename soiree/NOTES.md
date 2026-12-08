@@ -25,6 +25,10 @@ Brief : version 1 du 07/12/2026 (scènes 1 à 3). Statut : maquette exploratoire
 |---|---|
 | `?phone=main` | option B : le téléphone suit la télécommande |
 | `?taille=1.3` | agrandit le téléphone (0,7 à 2 ; défaut 1) |
+| `?distance=0.65` | distance du téléphone aux yeux dans le casque, en mètres (défaut 0,65) |
+| `?angle=20` | angle du téléphone sous la ligne du regard dans le casque, en degrés (défaut 20) |
+| `?versMain=0.5` | orientation de l'écran : 0 = face aux yeux, 1 = face à la télécommande (défaut 0,5) |
+| `?apercu=casque` | mode ordinateur : place le téléphone comme dans le casque |
 | `?debug=1` | images par seconde dans le casque ; regards, choix et durée sur l'écran « À suivre » |
 | `?scene=s4_rassemblement` | démarre à une scène donnée (`s1_contexte`, `s2_contact`, `s3_probleme`, `s4_rassemblement`, `t_groupe`) |
 | `?vitesse=4` | accélère les délais (test hors casque uniquement) |
@@ -60,6 +64,24 @@ Vérifié hors casque (Chromium sans casque, 07/12/2026) :
 | Durée du parcours (cible : 3 à 4 min) | à remplir | Mise en scène seule : environ 1 min (calcul sur les délais du code). S’y ajoutent la lecture et les choix |
 
 ## 2. Choix faits et écarts au brief
+
+### Position du téléphone (08/12/2026, retour du test sur casque)
+
+Constat : difficile de cliquer sur le téléphone, trop proche.
+
+Cause probable : à 45 cm et 45° sous le regard, le téléphone est presque à hauteur de la télécommande. Le laser l'effleure (environ 70° par rapport à la face de l'écran) : un petit mouvement du poignet déplace beaucoup le point visé.
+
+Correction (option A, dans le casque seulement) :
+- téléphone à 65 cm, 20° sous le regard ;
+- agrandi de 65/45 : même taille apparente qu'avant ;
+- écran tourné à mi-chemin entre les yeux et la télécommande : le laser arrive à environ 44° au lieu de 70° ; les yeux voient l'écran à 20° de face (perte de lisibilité d'environ 6 %) ;
+- le bas du téléphone reste 5 cm au-dessus de la table. Un téléphone plus loin et plus bas passerait dans la table : conflit de profondeur, source d'inconfort ;
+- tolérance de visée : un point visé entre deux réponses, ou à moins de 24 pixels d'une réponse, sélectionne la plus proche ;
+- un verre déplacé sur la table, pour ne pas masquer le bas du téléphone.
+
+Angles calculés avec une position de télécommande **estimée** (20 cm à droite, 45 cm sous les yeux, 30 cm devant). La position réelle donnée par le Pico G3 est inconnue. Si la visée reste difficile, essayer `?distance=0.7&versMain=0.7`.
+
+Écart au brief : le brief prévoit environ 45° sous la ligne du regard. Le téléphone est maintenant à 20°. Il cache le buste d'Alicia, pas son visage.
 
 ### Extension du 08/12/2026 (scènes 4, 5, transition)
 
